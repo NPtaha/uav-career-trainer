@@ -1,0 +1,3512 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Місія з висоти: створи ортофото та 3D-модель</title>
+  <style>
+    :root {
+      --bg-deep: #081226;
+      --bg-main: #0c1b36;
+      --panel-bg: #12274b;
+      --panel-soft: #17325e;
+      --border: #284b82;
+      --accent: #22d3ee;
+      --accent-dark: #0891b2;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-dim: #94a3b8;
+      --warn: #facc15;
+      --warn-bg: rgba(250, 204, 21, 0.15);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.15);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 30px rgba(2, 8, 23, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      background: radial-gradient(circle at top right, #132d59 0%, var(--bg-deep) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      font-size: 16px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 1rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: var(--radius-sm);
+      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid var(--warn);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      background: rgba(18, 39, 75, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #3b82f6);
+      display: grid;
+      place-items: center;
+      color: #062033;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 11px 18px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22d3ee, #06b6d4);
+      color: #041e2b;
+      box-shadow: 0 4px 15px rgba(34, 211, 238, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, #67e8f9, #22d3ee);
+    }
+
+    .btn-secondary {
+      background: var(--panel-soft);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #1e3f75;
+      border-color: var(--accent);
+    }
+
+    .btn-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .btn-warn:hover:not(:disabled) {
+      background: rgba(250, 204, 21, 0.25);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #042419;
+    }
+
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      min-height: 38px;
+    }
+
+    /* Progress & Metrics Bar */
+    .hud-bar {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-pill {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .progress-track {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+
+    .progress-step {
+      height: 10px;
+      border-radius: 999px;
+      background: #1e3a68;
+      position: relative;
+      transition: background 0.3s ease;
+    }
+
+    .progress-step.done {
+      background: var(--success);
+    }
+
+    .progress-step.active {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: rgba(8, 18, 38, 0.55);
+      border: 1px solid rgba(40, 75, 130, 0.7);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .metric-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .metric-bar {
+      height: 6px;
+      background: #1e3a68;
+      border-radius: 999px;
+      margin-top: 5px;
+      overflow: hidden;
+    }
+
+    .metric-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    /* Main Card */
+    .card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.2;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+
+    .hero-subtitle {
+      font-size: 1.12rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-size: 1.02rem;
+    }
+
+    .hero-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stage-lead {
+      color: var(--text-muted);
+      margin-top: 4px;
+      max-width: 760px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Interactive Option Cards */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-card {
+      background: var(--panel-soft);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      text-align: left;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .option-card:hover {
+      border-color: var(--accent);
+      background: #1b3b6e;
+    }
+
+    .option-card.selected {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.15);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .option-card.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .option-card.warning {
+      border-color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .option-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .option-meta {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Profession Cards Grid */
+    .prof-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .prof-card {
+      background: var(--panel-soft);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .prof-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .prof-card.inspected {
+      border-color: #38bdf8;
+    }
+
+    .prof-card.fav {
+      border-color: var(--success);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .prof-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+    }
+
+    /* Visual Map Canvas Box */
+    .visual-box {
+      background: #08142b;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .visual-box svg, .visual-box canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      display: block;
+      background: #0b1d3a;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Callouts & Feedback */
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-top: 14px;
+      border-left: 4px solid var(--accent);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .callout.success {
+      border-left-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .callout.danger {
+      border-left-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .term-box {
+      background: rgba(11, 29, 58, 0.9);
+      border: 1px dashed var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 0.95rem;
+    }
+
+    .term-box strong {
+      color: var(--accent);
+    }
+
+    /* Stage Summary Banner */
+    .stage-summary {
+      background: linear-gradient(135deg, rgba(16, 44, 84, 0.95), rgba(11, 31, 61, 0.95));
+      border: 1px solid var(--success);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .summary-item h4 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--success);
+      margin-bottom: 4px;
+    }
+
+    .summary-item p {
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    /* Range Slider */
+    .slider-wrap {
+      background: var(--panel-soft);
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 8px;
+      margin: 12px 0;
+      cursor: pointer;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Checklist */
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .check-group {
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+
+    .check-group h3 {
+      color: var(--accent);
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .check-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--success);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    /* Gallery Stage 8 */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .photo-card {
+      background: var(--panel-soft);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .photo-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3);
+    }
+
+    .photo-card.classified-ok {
+      border-color: var(--success);
+    }
+
+    .photo-card.classified-bad {
+      border-color: var(--warn);
+    }
+
+    .photo-thumb {
+      height: 105px;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      background: #0a1930;
+    }
+
+    /* Pipeline Sorting */
+    .pipeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pipeline-row {
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pipeline-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Footer Navigation */
+    .stage-footer {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .footer-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 9, 22, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Certificate */
+    .certificate {
+      background: linear-gradient(145deg, #0e2244, #09162e);
+      border: 3px double var(--accent);
+      border-radius: 20px;
+      padding: 28px;
+      position: relative;
+    }
+
+    .cert-badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .cert-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .cert-stat {
+      background: rgba(8, 18, 38, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .cert-stat-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .name-input {
+      background: #08142b;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    @media (max-width: 860px) {
+      .hero, .two-col {
+        grid-template-columns: 1fr;
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        font-size: 15px;
+        overflow-x: hidden;
+      }
+      .app-shell {
+        padding: 8px;
+        gap: 10px;
+      }
+      .topbar {
+        padding: 12px;
+        align-items: stretch;
+      }
+      .brand {
+        min-width: 0;
+      }
+      .brand-title,
+      .brand-sub,
+      .stage-title,
+      .stage-lead,
+      .option-title,
+      .option-meta,
+      .summary-item p,
+      .pipeline-row,
+      .callout,
+      .term-box {
+        overflow-wrap: anywhere;
+      }
+      .top-actions,
+      .hero-buttons,
+      .footer-right {
+        width: 100%;
+      }
+      .top-actions .btn,
+      .hero-buttons .btn,
+      .footer-right .btn,
+      .stage-footer > div:first-child .btn {
+        width: 100%;
+      }
+      .card {
+        padding: 14px;
+        border-radius: 12px;
+      }
+      .hud-bar {
+        padding: 12px;
+      }
+      .hud-top {
+        align-items: stretch;
+      }
+      .hud-top .btn {
+        width: 100%;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .metric-box {
+        padding: 8px;
+        min-width: 0;
+      }
+      .metric-label {
+        gap: 6px;
+        font-size: 0.75rem;
+      }
+      .progress-track {
+        gap: 4px;
+      }
+      .hero h1 {
+        font-size: 1.65rem;
+      }
+      .hero-subtitle {
+        font-size: 1rem;
+      }
+      .stage-title {
+        font-size: 1.25rem;
+      }
+      .prof-grid,
+      .checklist-grid,
+      .photo-grid,
+      .stage-summary,
+      .cert-stats {
+        grid-template-columns: 1fr;
+      }
+      .slider-labels {
+        font-size: 0.78rem;
+        gap: 6px;
+      }
+      .visual-box {
+        padding: 8px;
+      }
+      .legend {
+        gap: 8px;
+        font-size: 0.78rem;
+      }
+      .stage-footer {
+        align-items: stretch;
+      }
+      .stage-footer > div,
+      .footer-right {
+        width: 100%;
+      }
+      .pipeline-row {
+        align-items: flex-start;
+        padding: 10px;
+      }
+      .pipeline-row .btn {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 8px 10px;
+      }
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .modal-box {
+        max-height: 94vh;
+        padding: 16px;
+      }
+      .modal-header {
+        align-items: flex-start;
+      }
+      .certificate {
+        padding: 16px;
+      }
+      .name-input {
+        max-width: none;
+      }
+    }
+    @media (max-width: 360px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .brand-badge {
+        width: 40px;
+        height: 40px;
+      }
+      .brand-title {
+        font-size: 1rem;
+      }
+      .slider-labels {
+        flex-direction: column;
+      }
+    }
+
+
+    /* Compact teacher / event mode */
+    .teacher-shell { display:grid; grid-template-columns:1.05fr .95fr; gap:18px; }
+    .teacher-panel { background:var(--panel-soft); border:1px solid var(--border); border-radius:var(--radius); padding:18px; }
+    .teacher-panel h3 { color:var(--accent); margin-bottom:12px; font-size:1.08rem; }
+    .teacher-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .teacher-field { display:flex; flex-direction:column; gap:6px; }
+    .teacher-field label { color:var(--text-muted); font-size:.88rem; font-weight:700; }
+    .teacher-field select { width:100%; min-height:44px; padding:9px 10px; border-radius:10px; border:1px solid var(--border); background:#08142b; color:#fff; }
+    .teacher-toggle { display:flex; align-items:center; gap:10px; padding:10px 0; color:var(--text-muted); }
+    .teacher-toggle input { width:20px; height:20px; accent-color:var(--accent); }
+    .discussion-list { display:flex; flex-direction:column; gap:9px; counter-reset:q; }
+    .discussion-item { background:rgba(8,18,38,.56); border:1px solid var(--border); border-radius:10px; padding:11px 12px; color:var(--text-main); }
+    .teacher-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+    .teacher-kpi { background:rgba(8,18,38,.62); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+    .teacher-kpi strong { display:block; font-size:1.45rem; color:var(--accent); }
+    body.projector-mode { font-size:19px; }
+    body.projector-mode .app-shell { max-width:1420px; }
+    body.projector-mode .btn { min-height:54px; padding:14px 22px; }
+    body.projector-mode .top-actions { display:none; }
+    body.hide-live-scores .metrics-grid { display:none; }
+    @media (max-width:860px) { .teacher-shell { grid-template-columns:1fr; } }
+    @media (max-width:520px) { .teacher-grid,.teacher-summary { grid-template-columns:1fr; } }
+
+    @media print {
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .topbar, .hud-bar, .no-print {
+        display: none !important;
+      }
+      .card, .certificate {
+        background: #fff !important;
+        color: #000 !important;
+        border: 2px solid #0891b2 !important;
+        box-shadow: none !important;
+      }
+      .cert-stat {
+        background: #f1f5f9 !important;
+        border: 1px solid #94a3b8 !important;
+      }
+      .cert-stat-val, h1, h2, h3, strong {
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M5 5l4 4M19 5l-4 4M5 19l4-4M19 19l-4-4"/>
+            <circle cx="5" cy="5" r="2.5"/>
+            <circle cx="19" cy="5" r="2.5"/>
+            <circle cx="5" cy="19" r="2.5"/>
+            <circle cx="19" cy="19" r="2.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Команда «АероКарта»</div>
+          <div class="brand-sub">Навчальний центр • Цивільна картографічна місія</div>
+        </div>
+      </div>
+      <div class="top-actions no-print">
+        <button class="btn btn-secondary btn-sm" id="btnOpenProfessions">Професії</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenHow">Як працює тренажер</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenGlossary">Словник термінів</button>
+        <button class="btn btn-secondary btn-sm" id="btnTeacherMode">Режим проведення</button>
+        <button class="btn btn-secondary btn-sm" id="btnHome">На старт</button>
+      </div>
+    </header>
+
+    <!-- HUD Progress & Live Indicators -->
+    <section class="hud-bar" id="hudBar" style="display:none;" aria-label="Прогрес місії">
+      <div class="hud-top">
+        <span class="stage-pill" id="stageCounter">Етап 1 із 8</span>
+        <span style="font-size:0.92rem; color:var(--text-muted);" id="stageNameHud">Отримання завдання</span>
+        <button class="btn btn-warn btn-sm no-print" id="btnHint">Потрібна підказка</button>
+      </div>
+      <div class="progress-track" id="progressTrack" role="progressbar" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1"></div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label"><span>Безпека</span><span class="metric-val" id="mSafety">80%</span></div>
+          <div class="metric-bar"><div class="metric-fill" id="barSafety" style="width:80%; background:var(--success);"></div></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label"><span>Якість фото</span><span class="metric-val" id="mQuality">75%</span></div>
+          <div class="metric-bar"><div class="metric-fill" id="barQuality" style="width:75%;"></div></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label"><span>Повнота карти</span><span class="metric-val" id="mCoverage">70%</span></div>
+          <div class="metric-bar"><div class="metric-fill" id="barCoverage" style="width:70%;"></div></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label"><span>Ефективність</span><span class="metric-val" id="mEfficiency">75%</span></div>
+          <div class="metric-bar"><div class="metric-fill" id="barEfficiency" style="width:75%; background:#38bdf8;"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dynamic View Container -->
+    <main id="mainView" class="card"></main>
+  </div>
+
+  <!-- Modal Window for Glossary, Hints, Info -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modalTitle" style="font-size:1.25rem; color:var(--accent);">Інформація</h2>
+        <button class="btn btn-secondary btn-sm" id="btnCloseModal" aria-label="Закрити вікно">Закрити ✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ДАНІ ТРЕНАЖЕРА ТА НАВЧАЛЬНИЙ КОНТЕНТ
+    // =========================================================================
+    const STAGES_META = [
+      { id: 1, title: "Отримання завдання" },
+      { id: 2, title: "Знайомство з професіями" },
+      { id: 3, title: "Вибір обладнання" },
+      { id: 4, title: "Вибір висоти й деталізації" },
+      { id: 5, title: "Планування маршруту" },
+      { id: 6, title: "Перевірка умов і чекліст" },
+      { id: 7, title: "Симуляція виконання місії" },
+      { id: 8, title: "Перевірка фотографій і результат" }
+    ];
+
+    const PROFESSIONS = [
+      {
+        id: "planner",
+        title: "Планувальник місії",
+        certTitle: "Майбутній планувальник місій",
+        icon: "🗺️",
+        short: "Визначає, де і на якій висоті має летіти безпілотник.",
+        detail: "Розраховує траєкторію польоту, перекриття кадрів, висоту зйомки та безпечні обходи перешкод.",
+        strengths: ["Логічне та просторове мислення", "Вміння передбачати ризики й будувати алгоритми дій"],
+        growth: "Поглиблювати розуміння масштабів карт і впливу висоти на деталізацію знімків.",
+        subjects: ["Географія", "Математика", "Інформатика", "Креслення"],
+        nextStep: "Спробуй створити план маршруту шкільного подвір’я на папері або в безкоштовному планувальнику маршрутів."
+      },
+      {
+        id: "pilot",
+        title: "Зовнішній пілот БПЛА",
+        certTitle: "Майбутній зовнішній пілот БПЛА",
+        icon: "🎮",
+        short: "Перевіряє безпілотник і контролює безпечне виконання польоту.",
+        detail: "Відповідає за передпольотну перевірку, контроль заряду батареї, облік погоди та безпеку людей на землі.",
+        strengths: ["Уважність до безпеки та правил", "Виваженість під час прийняття рішень у польоті"],
+        growth: "Тренувати вміння оцінювати погодні умови та запас енергії перед кожним вильотом.",
+        subjects: ["Фізика", "Технології", "Географія", "Основи здоров’я та безпеки"],
+        nextStep: "Ознайомся з правилами безпечного користування цивільними дронами та потренуйся на безкоштовному симуляторі польотів."
+      },
+      {
+        id: "engineer",
+        title: "Інженер камери (корисного навантаження)",
+        certTitle: "Майбутній інженер обладнання",
+        icon: "📷",
+        short: "Добирає камеру та налаштування для отримання якісних фотографій.",
+        detail: "Балансує між вагою обладнання, тривалістю польоту, чіткістю об’єктива та точністю запису координат.",
+        strengths: ["Розуміння технічних компромісів", "Інтерес до оптики, сенсорів і будови пристроїв"],
+        growth: "Вивчати, як освітлення та налаштування витримки впливають на чіткість фотографій у русі.",
+        subjects: ["Фізика (оптика)", "Технології", "Інформатика", "Фотографія"],
+        nextStep: "Поекспериментуй із ручними налаштуваннями камери смартфона чи фотоапарата за різного освітлення."
+      },
+      {
+        id: "photogrammetrist",
+        title: "Фотограмметрист",
+        certTitle: "Майбутній фотограмметрист",
+        icon: "🧊",
+        short: "Перетворює серію фотографій на карту, хмару точок і 3D-модель.",
+        detail: "Знаходить спільні точки на десятках знімків, будує щільну хмару точок, цифрову поверхню та об’ємні моделі будівель.",
+        strengths: ["Розуміння зв’язку між 2D-фото і 3D-простором", "Увага до перекриття та кутів огляду"],
+        growth: "Розвивати навички просторової геометрії та роботи з 3D-об’єктами на комп’ютері.",
+        subjects: ["Геометрія", "Інформатика", "Креслення", "Образотворче мистецтво"],
+        nextStep: "Зроби серію з 15–20 фотографій невеликого предмета з різних боків і подивися, як працюють програми 3D-сканування."
+      },
+      {
+        id: "gis",
+        title: "GIS-фахівець",
+        certTitle: "Майбутній GIS-фахівець",
+        icon: "🌍",
+        short: "Працює з електронними картами, координатами та просторовими даними.",
+        detail: "Поєднує ортофотоплани з межами ділянок, вимірює площі, відстані та створює зручні цифрові карти для замовників.",
+        strengths: ["Уміння читати та аналізувати карти", "Системний підхід до координат і меж території"],
+        growth: "Опановувати роботу з шарами електронних карт і системами координат.",
+        subjects: ["Географія", "Інформатика", "Математика"],
+        nextStep: "Досліди супутникові знімки свого населеного пункту та спробуй виміряти площу шкільного стадіону на онлайн-карті."
+      },
+      {
+        id: "qa",
+        title: "Фахівець із контролю якості",
+        certTitle: "Майбутній фахівець із контролю якості",
+        icon: "🔍",
+        short: "Шукає пропущені ділянки, нечіткі кадри та інші проблеми.",
+        detail: "Перевіряє кожен знімок перед обробкою, виявляє розмиття, засвічення, відсутність координат і прогалини в покритті.",
+        strengths: ["Висока спостережливість і критичне мислення", "Відповідальність за точність кінцевого результату"],
+        growth: "Систематизувати перевірку даних за чіткими критеріями якості.",
+        subjects: ["Інформатика", "Математика", "Фотографія", "Географія"],
+        nextStep: "Потренуйся порівнювати серії фотографій на чіткість, експозицію та повноту охоплення об’єкта."
+      }
+    ];
+
+    const GLOSSARY = [
+      {
+        term: "Ортофотоплан",
+        def: "Фотографічна карта території, створена з багатьох знімків зверху. На ній усунено спотворення нахилу камери, тому можна точно вимірювати відстані та розташування об’єктів."
+      },
+      {
+        term: "3D-модель",
+        def: "Цифрове об’ємне представлення будівлі або місцевості, яке можна повертати, наближати та розглядати з різних боків."
+      },
+      {
+        term: "Перекриття знімків",
+        def: "Частина території, яка одночасно потрапляє на два сусідні фотографічні кадри. Воно потрібне, щоб програма знайшла однакові точки й об’єднала знімки."
+      },
+      {
+        term: "GSD (розмір пікселя на місцевості)",
+        def: "Розмір ділянки земної поверхні, який відповідає одному пікселю фотографії. Менший GSD означає вищу деталізацію знімка."
+      },
+      {
+        term: "Хмара точок",
+        def: "Велика кількість точок у тривимірному просторі з координатами X, Y, Z, з яких поступово утворюється цифрова форма об’єкта."
+      },
+      {
+        term: "Корисне навантаження",
+        def: "Обладнання, яке несе безпілотник для виконання завдання (наприклад, камера або сенсор). Важче обладнання швидше витрачає заряд батареї."
+      },
+      {
+        term: "Чекліст",
+        def: "Контрольний список обов’язкових перевірок перед польотом, який допомагає не забути важливі деталі безпеки та налаштувань."
+      }
+    ];
+
+    const HINTS = {
+      1: [
+        "Уважно прочитай замовлення навчального центру: їм потрібна і карта всієї території, і об’ємна модель будівлі.",
+        "Одна фотографія не може одночасно показати точну карту ділянки та об’єм будівлі з усіх боків. Правильний вибір — карта території та 3D-модель будівлі."
+      ],
+      2: [
+        "Натисни на кожну картку професії, щоб дізнатися її роль у команді «АероКарта».",
+        "У цьому етапі немає помилкових відповідей — обери ту роль, яка найбільше тобі імпонує!"
+      ],
+      3: [
+        "Подумай, чи вистачить простої камери для об’ємної моделі будівлі, і чи витримає важка камера довгий обліт усієї території.",
+        "Найкраще поєднання: комплект «Картограф» (із записом координат і добрим запасом енергії) для карти та «3D-дослідник» для детальної моделі будівлі (або універсальне використання «Картографа»)."
+      ],
+      4: [
+        "Порухай повзунок висоти й подивися, як змінюється кількість кадрів, час польоту та чіткість даху головної будівлі.",
+        "Середня висота дає найкращий баланс між чіткістю деталей (GSD), кількістю знімків і часом роботи батареї для навчальної місії."
+      ],
+      5: [
+        "Подивися, чи покриває траєкторія всю ділянку без пропусків, чи оминає червону закриту зону, і чи є знімки будівлі під кутом.",
+        "Обери маршрут C («змійкою»), рекомендоване перекриття (70–80%) та обов’язково додай обліт головної будівлі під кутом для 3D-моделі."
+      ],
+      6: [
+        "Оціни погодні умови та перешкоди на екрані: чи безпечно злітати прямо зараз, чи потрібно змінити план або зачекати? Після цього перевір усі пункти чекліста.",
+        "Уважно прочитай опис ситуації: за сильного вітру політ відкладають, при новій перешкоді — змінюють маршрут, за нерівномірного світла — чекають стабільного освітлення."
+      ],
+      7: [
+        "Під час польоту виникне нештатна подія. Подумай про збереження батареї та повноту даних.",
+        "Безпека важливіша за швидкість: якщо заряд падає — поверни дрон; якщо пропущено кадр або він нечіткий — перезніми лише проблемну ділянку."
+      ],
+      8: [
+        "Переглянь усі 9 фотографій у галереї та визнач, які з них мають дефекти (розмиття, темрява, засвічення, відсутність координат, пропуск ділянки).",
+        "Натискай на кожну картку фотографії в галереї й обирай її стан у панелі праворуч. Після цього впорядкуй 7 кроків створення карти та 3D-моделі."
+      ]
+    };
+
+    const WEATHER_SCENARIOS = [
+      {
+        id: "good",
+        title: "Ситуація: Сприятливі умови",
+        icon: "☀️",
+        bullets: [
+          "Слабкий вітер (2 м/с), дрон тримається стабільно;",
+          "Добра видимість по всій ділянці;",
+          "Рівномірне розсіяне освітлення без різких тіней;",
+          "Заряд батареї 100%, сторонніх у зоні старту немає."
+        ],
+        bestAction: "fly",
+        feedback: {
+          fly: { ok: true, msg: "Чудово! Умови безпечні та стабільні. Можна переходити до передпольотного чекліста." },
+          change: { ok: false, msg: "Маршрут уже безпечний, а погода ідеальна — змінювати план зараз не потрібно. Спробуй продовжити підготовку." },
+          postpone: { ok: false, msg: "Зараз погода сприятлива для польоту. Відкладати місію немає потреби — обери продовження підготовки." }
+        }
+      },
+      {
+        id: "wind",
+        title: "Ситуація: Сильний поривчастий вітер",
+        icon: "💨",
+        bullets: [
+          "Швидкість вітру зросла до 11 м/с із поривами;",
+          "Безпілотнику складно тримати рівну траєкторію;",
+          "Заряд батареї витрачається набагато швидше;",
+          "Фотографії можуть вийти змазаними через вібрацію."
+        ],
+        bestAction: "postpone",
+        feedback: {
+          fly: { ok: false, msg: "Рішення потрібно переглянути: у сильний вітер дрон може знести в бік перешкод або розрядити батарею до повернення. Безпека важливіша за швидкий старт!" },
+          change: { ok: false, msg: "Зміна ліній маршруту не зменшить силу вітру. Краще перечекати негоду." },
+          postpone: { ok: true, msg: "Правильне рішення зовнішнього пілота! Ви перечекали пориви вітру, погода вщухла — тепер можна безпечно заповнити чекліст." }
+        }
+      },
+      {
+        id: "obstacle",
+        title: "Ситуація: Нова перешкода біля маршруту",
+        icon: "🏗️",
+        bullets: [
+          "На території встановили високу тимчасову конструкцію;",
+          "Вона опинилася прямо на одній із ліній початкового маршруту;",
+          "Погода спокійна, освітлення добре."
+        ],
+        bestAction: "change",
+        feedback: {
+          fly: { ok: false, msg: "Рішення потрібно переглянути: політ за старим планом створює ризик зіткнення з новою конструкцією!" },
+          change: { ok: true, msg: "Чудово! Ви оновили маршрут з урахуванням безпечної дистанції навколо нової конструкції." },
+          postpone: { ok: false, msg: "Погода дозволяє працювати, достатньо скоригувати траєкторію польоту, щоб обійти перешкоду." }
+        }
+      },
+      {
+        id: "light",
+        title: "Ситуація: Нерівномірне освітлення",
+        icon: "⛅",
+        bullets: [
+          "Сонце низько і світить крізь розриви хмар;",
+          "Частина ділянки яскраво засвічена;",
+          "Біля головної будівлі утворилася глибока темна тінь, де не видно деталей."
+        ],
+        bestAction: "postpone",
+        feedback: {
+          fly: { ok: false, msg: "Рішення потрібно переглянути: через глибокі тіні та пересвіти програма не зможе знайти однакові точки на сусідніх знімках." },
+          change: { ok: false, msg: "Зміна маршруту не прибере глибокі тіні від сонця. Варто зачекати стабільнішого світла." },
+          postpone: { ok: true, msg: "Мудре рішення! Ви зачекали 20 хвилин, поки хмари вирівняли освітлення — тепер деталі будівлі й землі видно чітко." }
+        }
+      }
+    ];
+
+    const FLIGHT_EVENTS = [
+      {
+        id: "missed_photo",
+        title: "Подія в польоті: Пропущено 2 фотографії",
+        desc: "На 3-й лінії маршруту через короткий збій затвора камера не зробила два знімки над північною частиною ділянки. Заряд батареї: 68%.",
+        options: [
+          { id: "ignore", text: "Нічого не робити і продовжити політ", ok: false, msg: "Якщо залишити пропуск, на ортофотоплані утвориться «біла пляма» без зображення." },
+          { id: "repeat_part", text: "Повторити лише проблемну частину маршруту", ok: true, msg: "Точне рішення! Заряду вистачає, а повторний проліт невеликої ділянки закриє пропуск без зайвих витрат часу." },
+          { id: "restart_all", text: "Завершити місію і почати все з самого початку", ok: false, msg: "Починати всю місію заново не потрібно — батареї може не вистачити на два повні цикли." }
+        ]
+      },
+      {
+        id: "low_battery",
+        title: "Подія в польоті: Швидко зменшується заряд батареї",
+        desc: "Рівень заряду знизився до 26% швидше, ніж очікувалося, а до кінця маршруту ще 2 лінії.",
+        options: [
+          { id: "push", text: "Продовжувати до повного розрядження батареї", ok: false, msg: "Небезпечно! Дрон може здійснити аварійну посадку в закритій зоні або на дерева." },
+          { id: "rth", text: "Безпечно повернути безпілотник на точку старту", ok: true, msg: "Безпека понад усе! Ви повернули дрон, замінили батарею і безпечно завершили останні лінії." },
+          { id: "expand", text: "Збільшити маршрут для додаткових кадрів", ok: false, msg: "За низького заряду збільшувати маршрут категорично не можна." }
+        ]
+      },
+      {
+        id: "wind_gust",
+        title: "Подія в польоті: Посилився вітер на висоті",
+        desc: "Датчики показують посилення вітру на висоті. Дрон витрачає більше енергії на утримання курсу. Заряд: 42%.",
+        options: [
+          { id: "abort_trim", text: "Оцінити енергію та скоротити або припинити місію", ok: true, msg: "Правильно! Контроль енергії та своєчасне повернення вберігають техніку і зібрані знімки." },
+          { id: "speed_up", text: "Збільшити швидкість польоту без перевірки", ok: false, msg: "На високій швидкості у вітряну погоду знімки стануть розмитими, а батарея розрядиться ще швидше." },
+          { id: "ignore", text: "Проігнорувати попередження датчиків", ok: false, msg: "Ігнорування змін погоди створює ризик втрати керування." }
+        ]
+      },
+      {
+        id: "blurry_batch",
+        title: "Подія в польоті: Попередження про нечіткі кадри",
+        desc: "Система контролю підказала, що серія з 4 знімків біля східного фасаду будівлі вийшла нечіткою через вібрацію.",
+        options: [
+          { id: "reshoot", text: "Повторно сфотографувати проблемну ділянку", ok: true, msg: "Чудово! Ви оперативно перезняли східний фасад, щоб 3D-модель будівлі була без спотворень." },
+          { id: "accept", text: "Вважати всі знімки якісними", ok: false, msg: "Нечіткі кадри зіпсують текстуру та геометрію 3D-моделі будівлі." },
+          { id: "delete_random", text: "Видалити випадкові фотографії з карти пам’яті", ok: false, msg: "Випадкове видалення кадрів лише створить нові прогалини на карті." }
+        ]
+      }
+    ];
+
+    const GALLERY_PHOTOS = [
+      { id: "p1", code: "IMG_001", zone: "Північно-західний кут", type: "ok", label: "Якісний кадр, GPS: OK" },
+      { id: "p2", code: "IMG_002", zone: "Дах головної будівлі", type: "blur", label: "Змазане зображення через рух" },
+      { id: "p3", code: "IMG_003", zone: "Центральна алея", type: "ok", label: "Чіткий кадр, GPS: OK" },
+      { id: "p4", code: "IMG_004", zone: "Південний двір", type: "dark", label: "Занадто темний кадр (тінь)" },
+      { id: "p5", code: "IMG_005", zone: "Східний газон", type: "ok", label: "Якісний кадр, GPS: OK" },
+      { id: "p6", code: "IMG_006", zone: "Фасад під кутом", type: "nogps", label: "Немає координат знімка" },
+      { id: "p7", code: "IMG_007", zone: "Спортивний майданчик", type: "bright", label: "Занадто світлий (засвічений)" },
+      { id: "p8", code: "IMG_008", zone: "Північна межа", type: "gap", label: "Недостатнє перекриття (пропуск)" },
+      { id: "p9", code: "IMG_009", zone: "Західний фасад 3D", type: "ok", label: "Чіткий кадр під кутом, GPS: OK" }
+    ];
+
+    const PIPELINE_CORRECT = [
+      { id: "step1", text: "Виконати фотографування", viz: "📷 Дрон робить серію знімків зверху та під кутом" },
+      { id: "step2", text: "Перевірити фотографії та координати", viz: "🔍 Відбір чітких кадрів із точними координатами" },
+      { id: "step3", text: "Знайти однакові точки на сусідніх знімках", viz: "🔗 Програма порівнює спільні кути дахів і доріжок" },
+      { id: "step4", text: "Побудувати хмару точок", viz: "✨ Тисячі 3D-точок формують об’ємний каркас місцевості" },
+      { id: "step5", text: "Створити поверхню та 3D-модель", viz: "🏛️ Точки з’єднуються у суцільну об’ємну модель будівлі" },
+      { id: "step6", text: "Створити ортофотоплан", viz: "🗺️ Формується точна фотографічна карта без спотворень" },
+      { id: "step7", text: "Перевірити результат", viz: "✅ Контроль вимірювань і передача матеріалів замовнику" }
+    ];
+
+    // =========================================================================
+    // СТАН ЗАСТОСУНКУ ТА ЛОКАЛЬНЕ ЗБЕРЕЖЕННЯ
+    // =========================================================================
+    const STORAGE_VERSION = 2;
+    const STORAGE_KEY = `aerokarta_mission_state_v${STORAGE_VERSION}`;
+    const HISTORY_KEY = `aerokarta_mission_history_v${STORAGE_VERSION}`;
+    const STORAGE_PREFIXES = ["aerokarta_mission_state_", "aerokarta_mission_history_"];
+
+    function cleanupLegacyStorage() {
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          const isTrainerKey = STORAGE_PREFIXES.some(prefix => key.startsWith(prefix));
+          const isCurrentKey = key === STORAGE_KEY || key === HISTORY_KEY;
+          if (isTrainerKey && !isCurrentKey) keysToRemove.push(key);
+        }
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+      } catch (e) {
+        console.warn("Не вдалося очистити застарілий стан тренажера:", e);
+      }
+    }
+
+    cleanupLegacyStorage();
+
+    function createInitialState() {
+      return {
+        schemaVersion: STORAGE_VERSION,
+        view: "start", // start | stage | certificate | teacher
+        stage: 1,
+        maxUnlocked: 1,
+        hintLevel: {},
+        scores: {
+          s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, s6: 0, s7: 0, s8: 0
+        },
+        rolePoints: {
+          planner: 0, pilot: 0, engineer: 0, photogrammetrist: 0, gis: 0, qa: 0
+        },
+        // Stage 1
+        s1Choice: null,
+        s1Checked: false,
+        // Stage 2
+        inspectedProfs: [],
+        favoriteProf: null,
+        s2Checked: false,
+        // Stage 3
+        kitMap: null,
+        kit3d: null,
+        s3Checked: false,
+        // Stage 4
+        altitude: 2, // 1 = низько, 2 = середньо, 3 = високо
+        s4Checked: false,
+        // Stage 5
+        routeChoice: null,
+        overlapChoice: null,
+        obliqueAdded: false,
+        s5Checked: false,
+        // Stage 6
+        weatherIdx: Math.floor(Math.random() * WEATHER_SCENARIOS.length),
+        weatherChoice: null,
+        weatherResolved: false,
+        checklist: {},
+        s6Checked: false,
+        // Stage 7
+        simStarted: false,
+        simPausedForEvent: false,
+        simEventResolved: false,
+        simCompleted: false,
+        simEventIdx: Math.floor(Math.random() * FLIGHT_EVENTS.length),
+        simEventChoice: null,
+        simProgress: 0,
+        simPhotos: 0,
+        simBattery: 100,
+        // Stage 8
+        selectedPhotoId: "p1",
+        photoVerdicts: {},
+        galleryChecked: false,
+        pipelineOrder: shuffleArray(PIPELINE_CORRECT.map(p => p.id)),
+        pipelineChecked: false,
+        participantName: "",
+        teacher: {
+          grade: "8-9",
+          scenario: "random",
+          event: "random",
+          projector: true,
+          showScores: false,
+          showHints: true
+        },
+        historySaved: false
+      };
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    let state = loadState();
+    let simTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.schemaVersion !== STORAGE_VERSION) {
+            localStorage.removeItem(STORAGE_KEY);
+            return createInitialState();
+          }
+          const initial = createInitialState();
+          const restored = { ...initial, ...parsed, schemaVersion: STORAGE_VERSION };
+          restored.scores = { ...initial.scores, ...(parsed.scores || {}) };
+          const limits = { s1:10, s2:10, s3:15, s4:10, s5:20, s6:15, s7:10, s8:10 };
+          Object.entries(limits).forEach(([key, max]) => {
+            restored.scores[key] = Math.min(max, Math.max(0, Number(restored.scores[key]) || 0));
+          });
+          return restored;
+        }
+      } catch (e) {
+        console.warn("Не вдалося завантажити збережений стан:", e);
+      }
+      return createInitialState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Не вдалося зберегти стан:", e);
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveToHistory(entry) {
+      try {
+        const list = loadHistory();
+        list.unshift(entry);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 5)));
+      } catch (e) {
+        console.warn("Помилка збереження історії:", e);
+      }
+    }
+
+    // =========================================================================
+    // ОБЧИСЛЕННЯ ПОКАЗНИКІВ ТА ПРОФІЛЮ
+    // =========================================================================
+    function computeMetrics() {
+      let safety = 75;
+      let quality = 70;
+      let coverage = 70;
+      let efficiency = 75;
+
+      if (state.s1Checked && state.s1Choice === "both") {
+        coverage += 5;
+        quality += 5;
+      }
+
+      if (state.kitMap === "cartographer") { coverage += 8; quality += 5; }
+      else if (state.kitMap === "light") { efficiency += 5; coverage -= 8; }
+      else if (state.kitMap === "3d") { quality += 5; efficiency -= 8; }
+
+      if (state.kit3d === "3d") { quality += 10; }
+      else if (state.kit3d === "cartographer") { quality += 5; }
+      else if (state.kit3d === "light") { quality -= 10; }
+
+      if (state.altitude === 1) { quality += 8; efficiency -= 8; }
+      else if (state.altitude === 2) { quality += 5; efficiency += 7; }
+      else if (state.altitude === 3) { quality -= 8; efficiency += 8; }
+
+      if (state.routeChoice === "C") { coverage += 12; safety += 5; }
+      else if (state.routeChoice === "A") { coverage -= 25; }
+      else if (state.routeChoice === "B") { coverage -= 15; efficiency -= 12; }
+
+      if (state.overlapChoice === "rec") { quality += 8; coverage += 5; }
+      else if (state.overlapChoice === "low") { coverage -= 15; quality -= 10; }
+      else if (state.overlapChoice === "high") { efficiency -= 10; quality += 3; }
+
+      if (state.obliqueAdded) { quality += 7; }
+
+      if (state.weatherResolved) { safety += 10; quality += 5; }
+      if (state.s6Checked) { safety += 10; }
+      if (state.simEventResolved) { safety += 5; quality += 5; }
+      if (state.galleryChecked) { quality += 8; }
+
+      const clamp = v => Math.max(15, Math.min(100, Math.round(v)));
+      return {
+        safety: clamp(safety),
+        quality: clamp(quality),
+        coverage: clamp(coverage),
+        efficiency: clamp(efficiency)
+      };
+    }
+
+    function getTotalScore() {
+      const s = state.scores;
+      return Math.max(0, Math.min(100, s.s1 + s.s2 + s.s3 + s.s4 + s.s5 + s.s6 + s.s7 + s.s8));
+    }
+
+    function calculateRolePoints() {
+      const pts = { planner: 0, pilot: 0, engineer: 0, photogrammetrist: 0, gis: 0, qa: 0 };
+      if (state.favoriteProf && pts[state.favoriteProf] !== undefined) pts[state.favoriteProf] += 4;
+      if (state.s1Checked && state.s1Choice === "both") { pts.gis += 2; pts.planner += 1; }
+      if (state.s3Checked) {
+        if (state.kitMap === "cartographer") { pts.engineer += 2; pts.gis += 1; }
+        if (state.kit3d === "3d") { pts.engineer += 2; pts.photogrammetrist += 1; }
+        else if (state.kit3d === "cartographer") pts.engineer += 1;
+      }
+      if (state.s4Checked) { pts.planner += state.altitude === 2 ? 2 : 1; pts.photogrammetrist += 1; }
+      if (state.s5Checked) {
+        if (state.routeChoice === "C") pts.planner += 3;
+        if (state.overlapChoice === "rec") pts.photogrammetrist += 2;
+        if (state.obliqueAdded) pts.photogrammetrist += 2;
+      }
+      if (state.weatherResolved) pts.pilot += 3;
+      if (state.s6Checked && Object.keys(state.checklist).filter(k => state.checklist[k]).length >= 16) pts.pilot += 2;
+      if (state.simEventResolved) { pts.pilot += 2; pts.qa += 1; }
+      if (state.galleryChecked) pts.qa += 3;
+      if (state.pipelineChecked && state.pipelineOrder.every((id, idx) => id === PIPELINE_CORRECT[idx].id)) {
+        pts.photogrammetrist += 2; pts.gis += 1;
+      }
+      return pts;
+    }
+
+    function determineRecommendedProfession() {
+      const pts = calculateRolePoints();
+      let bestId = "planner";
+      let bestVal = -1;
+      for (const [key, val] of Object.entries(pts)) {
+        if (val > bestVal) {
+          bestVal = val;
+          bestId = key;
+        }
+      }
+      return PROFESSIONS.find(p => p.id === bestId) || PROFESSIONS[0];
+    }
+
+    // =========================================================================
+    // SVG ІЛЮСТРАЦІЇ ТА КАРТИ
+    // =========================================================================
+    function renderTerritorySVG(options = {}) {
+      const {
+        showRoute = null,
+        overlap = "rec",
+        oblique = false,
+        dronePos = null,
+        altitude = 2,
+        newObstacle = false
+      } = options;
+
+      const scaleFactor = altitude === 1 ? 0.72 : altitude === 3 ? 1.35 : 1.0;
+      const footprintW = Math.round(58 * scaleFactor);
+      const footprintH = Math.round(44 * scaleFactor);
+
+      let routeSVG = "";
+      if (showRoute === "A") {
+        routeSVG = `
+          <line x1="60" y1="150" x2="440" y2="150" stroke="#facc15" stroke-width="3" stroke-dasharray="7 5"/>
+          <rect x="85" y="122" width="330" height="56" fill="rgba(250,204,21,0.16)" stroke="#facc15" stroke-width="1.5"/>
+          <text x="250" y="114" fill="#facc15" font-size="11" text-anchor="middle" font-weight="bold">Покрито лише вузьку смугу в центрі</text>
+        `;
+      } else if (showRoute === "B") {
+        routeSVG = `
+          <polyline points="60,245 160,65 210,235 330,80 280,190 420,120" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <rect x="130" y="55" width="60" height="45" fill="rgba(248,113,113,0.18)" stroke="#f87171"/>
+          <rect x="145" y="65" width="60" height="45" fill="rgba(248,113,113,0.18)" stroke="#f87171"/>
+          <rect x="295" y="65" width="65" height="50" fill="rgba(248,113,113,0.18)" stroke="#f87171"/>
+          <text x="250" y="275" fill="#f87171" font-size="11" text-anchor="middle" font-weight="bold">Хаотичні кадри та великі пропуски по краях</text>
+        `;
+      } else if (showRoute === "C") {
+        const stepY = overlap === "low" ? 68 : overlap === "high" ? 30 : 46;
+        const lines = [];
+        for (let y = 55; y <= 245; y += stepY) lines.push(y);
+        let pathD = `M 60 255 L 75 ${lines[0]}`;
+        let rects = "";
+        lines.forEach((y, idx) => {
+          const leftToRight = idx % 2 === 0;
+          const x1 = leftToRight ? 75 : 425;
+          const x2 = leftToRight ? 425 : 75;
+          pathD += ` L ${x1} ${y} L ${x2} ${y}`;
+          const stepX = overlap === "low" ? 85 : overlap === "high" ? 38 : 56;
+          for (let x = 75; x <= 425; x += stepX) {
+            if (x > 335 && y > 180) continue; // обхід закритої зони
+            rects += `<rect x="${x - footprintW/2}" y="${y - footprintH/2}" width="${footprintW}" height="${footprintH}" rx="4" fill="rgba(34,211,238,0.12)" stroke="rgba(34,211,238,0.55)" stroke-width="1"/>`;
+          }
+        });
+        routeSVG = `
+          ${rects}
+          <path d="${pathD}" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linejoin="round"/>
+        `;
+      }
+
+      const obliqueSVG = oblique ? `
+        <ellipse cx="250" cy="145" rx="82" ry="62" fill="none" stroke="#34d399" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <circle cx="175" cy="120" r="5" fill="#34d399"/>
+        <circle cx="325" cy="120" r="5" fill="#34d399"/>
+        <circle cx="250" cy="83" r="5" fill="#34d399"/>
+        <circle cx="250" cy="207" r="5" fill="#34d399"/>
+        <text x="250" y="74" fill="#34d399" font-size="10.5" text-anchor="middle" font-weight="bold">3D-обліт будівлі під кутом</text>
+      ` : "";
+
+      const obstacleSVG = newObstacle ? `
+        <g transform="translate(155, 92)">
+          <rect x="-14" y="-14" width="28" height="28" rx="4" fill="rgba(250,204,21,0.28)" stroke="#facc15" stroke-width="2"/>
+          <text x="0" y="4" fill="#facc15" font-size="12" text-anchor="middle" font-weight="bold">!</text>
+          <text x="0" y="-18" fill="#facc15" font-size="10" text-anchor="middle">Нова конструкція</text>
+        </g>
+      ` : "";
+
+      const droneSVG = dronePos ? `
+        <g transform="translate(${dronePos.x}, ${dronePos.y})">
+          <circle cx="0" cy="0" r="14" fill="rgba(34,211,238,0.25)"/>
+          <line x1="-9" y1="-9" x2="9" y2="9" stroke="#fff" stroke-width="2.2"/>
+          <line x1="9" y1="-9" x2="-9" y2="9" stroke="#fff" stroke-width="2.2"/>
+          <circle cx="-9" cy="-9" r="4" fill="#22d3ee"/>
+          <circle cx="9" cy="-9" r="4" fill="#22d3ee"/>
+          <circle cx="-9" cy="9" r="4" fill="#22d3ee"/>
+          <circle cx="9" cy="9" r="4" fill="#22d3ee"/>
+          <circle cx="0" cy="0" r="4.5" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5"/>
+        </g>
+      ` : "";
+
+      return `
+        <svg viewBox="0 0 500 300" role="img" aria-label="Схема території навчального центру зверху">
+          <!-- Зелена зона ділянки -->
+          <rect x="28" y="24" width="444" height="252" rx="12" fill="#102a43" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 4"/>
+          <!-- Доріжки -->
+          <path d="M 60 255 L 185 175 L 250 175 M 250 115 L 250 55 M 310 145 L 430 145" stroke="#334e68" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <!-- Головна будівля в центрі -->
+          <g transform="translate(195, 112)">
+            <rect x="0" y="0" width="110" height="66" rx="6" fill="#2563eb" stroke="#93c5fd" stroke-width="2"/>
+            <rect x="10" y="10" width="90" height="46" rx="3" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1"/>
+            <text x="55" y="37" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">Головна будівля</text>
+          </g>
+          <!-- Дерева -->
+          <g fill="#15803d" stroke="#4ade80" stroke-width="1.5">
+            <circle cx="88" cy="68" r="16"/>
+            <circle cx="118" cy="58" r="13"/>
+            <circle cx="405" cy="70" r="17"/>
+            <circle cx="95" cy="205" r="15"/>
+            <circle cx="132" cy="222" r="14"/>
+          </g>
+          <text x="102" y="96" fill="#86efac" font-size="10" text-anchor="middle">Дерева</text>
+          <!-- Освітлювальні опори -->
+          <g fill="#facc15">
+            <circle cx="165" cy="185" r="4.5"/>
+            <circle cx="335" cy="110" r="4.5"/>
+            <circle cx="335" cy="180" r="4.5"/>
+          </g>
+          <text x="366" y="114" fill="#fde047" font-size="9.5">Опора</text>
+          <!-- Тимчасово закрита зона -->
+          <rect x="355" y="195" width="102" height="68" rx="8" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2" stroke-dasharray="5 3"/>
+          <text x="406" y="226" fill="#fca5a5" font-size="10.5" font-weight="bold" text-anchor="middle">Закрита зона</text>
+          <text x="406" y="241" fill="#fca5a5" font-size="9.5" text-anchor="middle">(політ заборонено)</text>
+          <!-- Точка старту -->
+          <g transform="translate(60, 255)">
+            <circle cx="0" cy="0" r="12" fill="rgba(52,211,153,0.28)" stroke="#34d399" stroke-width="2"/>
+            <text x="0" y="4" fill="#34d399" font-size="11" font-weight="bold" text-anchor="middle">H</text>
+            <text x="44" y="4" fill="#6ee7b7" font-size="10.5" font-weight="bold">Точка старту</text>
+          </g>
+          <!-- Напрямок вітру -->
+          <g transform="translate(425, 38)">
+            <path d="M -22 0 L 18 0 M 10 -5 L 18 0 L 10 5" stroke="#94a3b8" stroke-width="2" fill="none"/>
+            <text x="-2" y="-7" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Вітер 3 м/с</text>
+          </g>
+          ${routeSVG}
+          ${obliqueSVG}
+          ${obstacleSVG}
+          ${droneSVG}
+        </svg>
+      `;
+    }
+
+    function renderIsometric3DBuildingSVG(detailLevel = 2) {
+      const showWindows = detailLevel <= 2;
+      const showRoofDetails = detailLevel === 1;
+      return `
+        <svg viewBox="0 0 360 210" role="img" aria-label="Спрощена 3D-модель головної будівлі">
+          <defs>
+            <linearGradient id="roofGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+          </defs>
+          <!-- Сітка поверхні -->
+          <path d="M 40 155 L 180 195 L 320 155 L 180 115 Z" fill="rgba(34,211,238,0.08)" stroke="#1e3a68" stroke-width="1.5"/>
+          <!-- Ліва стіна -->
+          <polygon points="95,95 180,125 180,175 95,145" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.5"/>
+          <!-- Права стіна -->
+          <polygon points="180,125 265,95 265,145 180,175" fill="#1e40af" stroke="#60a5fa" stroke-width="1.5"/>
+          <!-- Дах -->
+          <polygon points="180,65 265,95 180,125 95,95" fill="url(#roofGrad)" stroke="#bae6fd" stroke-width="1.8"/>
+          ${showWindows ? `
+            <g fill="#bae6fd" opacity="0.85">
+              <polygon points="112,112 128,118 128,132 112,126"/>
+              <polygon points="142,123 158,129 158,143 142,137"/>
+              <polygon points="202,129 218,123 218,137 202,143"/>
+              <polygon points="232,118 248,112 248,126 232,132"/>
+            </g>
+          ` : ""}
+          ${showRoofDetails ? `
+            <polygon points="168,85 192,85 192,98 168,98" fill="#e0f2fe" stroke="#0369a1"/>
+            <circle cx="135" cy="95" r="5" fill="#facc15"/>
+            <text x="180" y="34" fill="#34d399" font-size="11.5" font-weight="bold" text-anchor="middle">Висока деталізація: видно вікна та елементи даху</text>
+          ` : detailLevel === 2 ? `
+            <text x="180" y="34" fill="#22d3ee" font-size="11.5" font-weight="bold" text-anchor="middle">Збалансована деталізація: чіткі стіни, дах і вікна</text>
+          ` : `
+            <text x="180" y="34" fill="#facc15" font-size="11.5" font-weight="bold" text-anchor="middle">Низька деталізація: видно лише загальні контури будівлі</text>
+          `}
+          <text x="180" y="202" fill="#94a3b8" font-size="10.5" text-anchor="middle">Інтерактивна 3D-реконструкція будівлі</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // ВІДОБРАЖЕННЯ ЕКРАНІВ ТА ЕТАПІВ
+    // =========================================================================
+    function render() {
+      saveState();
+      const hud = document.getElementById("hudBar");
+      const main = document.getElementById("mainView");
+
+      if (state.view === "start") {
+        hud.style.display = "none";
+        renderStartScreen(main);
+      } else if (state.view === "certificate") {
+        hud.style.display = "none";
+        renderCertificateScreen(main);
+      } else if (state.view === "teacher") {
+        hud.style.display = "none";
+        renderTeacherMode(main);
+      } else {
+        hud.style.display = "flex";
+        updateHUD();
+        renderStage(main, state.stage);
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById("stageCounter").textContent = `Етап ${state.stage} із 8`;
+      document.getElementById("stageNameHud").textContent = STAGES_META[state.stage - 1].title;
+
+      const track = document.getElementById("progressTrack");
+      track.setAttribute("aria-valuenow", state.stage);
+      track.innerHTML = STAGES_META.map(s => {
+        let cls = "progress-step";
+        if (s.id < state.stage) cls += " done";
+        else if (s.id === state.stage) cls += " active";
+        return `<div class="${cls}" title="Етап ${s.id}: ${s.title}"></div>`;
+      }).join("");
+
+      const m = computeMetrics();
+      document.getElementById("mSafety").textContent = `${m.safety}%`;
+      document.getElementById("barSafety").style.width = `${m.safety}%`;
+      document.getElementById("mQuality").textContent = `${m.quality}%`;
+      document.getElementById("barQuality").style.width = `${m.quality}%`;
+      document.getElementById("mCoverage").textContent = `${m.coverage}%`;
+      document.getElementById("barCoverage").style.width = `${m.coverage}%`;
+      document.getElementById("mEfficiency").textContent = `${m.efficiency}%`;
+      document.getElementById("barEfficiency").style.width = `${m.efficiency}%`;
+    }
+
+    function renderStartScreen(container) {
+      const hasProgress = state.maxUnlocked > 1 || state.s1Checked;
+      container.innerHTML = `
+        <div class="hero">
+          <div>
+            <span class="cert-badge">Профорієнтаційний симулятор для 8–11 класів</span>
+            <h1>Місія з висоти: створи ортофото та 3D-модель</h1>
+            <p class="hero-subtitle">Спробуй себе в команді, яка використовує безпілотник для створення цифрової карти та об’ємної моделі будівлі</p>
+            <p class="hero-desc">
+              Навчальний центр хоче отримати сучасну карту своєї території та 3D-модель головної будівлі. Твоя команда «АероКарта» має підготувати безпечну місію безпілотника, зробити фотографії та перевірити результат. Рішення впливатимуть на якість карти, безпеку польоту і час виконання завдання.
+            </p>
+            <div class="hero-buttons">
+              <button class="btn btn-primary" id="btnStartMission">🚀 Розпочати місію</button>
+              ${hasProgress ? `<button class="btn btn-success" id="btnResumeMission">▶ Продовжити з етапу ${state.stage}</button>` : ""}
+              <button class="btn btn-secondary" id="btnStartProfs">👩‍🚀 Познайомитися з професіями</button>
+              <button class="btn btn-secondary" id="btnStartHow">🧭 Як працює тренажер</button>
+              <button class="btn btn-secondary" id="btnStartGlossary">📖 Словник термінів</button>
+              <button class="btn btn-warn" id="btnStartTeacher">🧑‍🏫 Режим проведення</button>
+            </div>
+            <p style="margin-top:14px; font-size:0.88rem; color:var(--text-dim);">
+              ⏱ Орієнтовний час проходження: 15–20 хвилин • Попередні знання з авіації чи геодезії не потрібні.
+            </p>
+          </div>
+          <div class="visual-box">
+            ${renderTerritorySVG({ showRoute: "C", oblique: true, dronePos: { x: 225, y: 100 } })}
+            <div class="legend">
+              <span class="legend-item"><i class="dot" style="background:#2563eb;"></i> Головна будівля</span>
+              <span class="legend-item"><i class="dot" style="background:#22d3ee;"></i> Маршрут «змійкою»</span>
+              <span class="legend-item"><i class="dot" style="background:#34d399;"></i> Точка старту і 3D-обліт</span>
+              <span class="legend-item"><i class="dot" style="background:#f87171;"></i> Закрита зона</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btnStartMission").onclick = () => {
+        state = createInitialState();
+        state.view = "stage";
+        state.stage = 1;
+        render();
+      };
+      if (hasProgress) {
+        document.getElementById("btnResumeMission").onclick = () => {
+          state.view = "stage";
+          render();
+        };
+      }
+      document.getElementById("btnStartProfs").onclick = openProfessionsModal;
+      document.getElementById("btnStartHow").onclick = openHowItWorksModal;
+      document.getElementById("btnStartGlossary").onclick = openGlossaryModal;
+      document.getElementById("btnStartTeacher").onclick = () => { state.view = "teacher"; render(); };
+    }
+
+    function renderTeacherMode(container) {
+      const t = state.teacher || createInitialState().teacher;
+      const history = loadHistory();
+      const avg = history.length ? Math.round(history.reduce((a,x) => a + (Number(x.total) || 0), 0) / history.length) : 0;
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <span class="cert-badge">Режим учителя</span>
+            <h2 class="stage-title">Панель проведення профорієнтаційної місії</h2>
+            <p class="stage-lead">Налаштуйте демонстрацію для класу, а потім запустіть місію на проєкторі. Дані зберігаються лише в цьому браузері.</p>
+          </div>
+          <button class="btn btn-secondary" id="teacherBack">← На старт</button>
+        </div>
+        <div class="teacher-shell">
+          <section class="teacher-panel">
+            <h3>1. Налаштування заходу</h3>
+            <div class="teacher-grid">
+              <div class="teacher-field"><label for="teacherGrade">Вікова група</label><select id="teacherGrade"><option value="8-9" ${t.grade==='8-9'?'selected':''}>8–9 клас</option><option value="10-11" ${t.grade==='10-11'?'selected':''}>10–11 клас</option></select></div>
+              <div class="teacher-field"><label for="teacherScenario">Умови перед польотом</label><select id="teacherScenario"><option value="random">Випадкові</option>${WEATHER_SCENARIOS.map((x,i)=>`<option value="${i}" ${String(t.scenario)===String(i)?'selected':''}>${x.title.replace('Ситуація: ','')}</option>`).join('')}</select></div>
+              <div class="teacher-field"><label for="teacherEvent">Подія під час польоту</label><select id="teacherEvent"><option value="random">Випадкова</option>${FLIGHT_EVENTS.map((x,i)=>`<option value="${i}" ${String(t.event)===String(i)?'selected':''}>${x.title.replace('Подія в польоті: ','')}</option>`).join('')}</select></div>
+              <div class="teacher-field"><label>Формат</label><div style="color:var(--text-main); padding:10px 0;">Клас голосує, учитель керує</div></div>
+            </div>
+            <label class="teacher-toggle"><input id="teacherProjector" type="checkbox" ${t.projector?'checked':''}> Великі елементи для проєктора</label>
+            <label class="teacher-toggle"><input id="teacherScores" type="checkbox" ${t.showScores?'checked':''}> Показувати поточні показники</label>
+            <label class="teacher-toggle"><input id="teacherHints" type="checkbox" ${t.showHints?'checked':''}> Дозволити підказки</label>
+            <div class="callout" style="margin-top:12px;"><div class="callout-title">Як проводити</div><p>Покажіть ситуацію, зберіть голоси класу, попросіть 1–2 команди обґрунтувати вибір, потім натисніть перевірку й обговоріть наслідок.</p></div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;">
+              <button class="btn btn-primary" id="teacherLaunch">▶ Запустити демонстрацію</button>
+              <button class="btn btn-secondary" id="teacherReset">Скинути налаштування</button>
+            </div>
+          </section>
+          <aside class="teacher-panel">
+            <h3>2. Запитання для обговорення</h3>
+            <div class="discussion-list">
+              <div class="discussion-item">Чому для карти недостатньо однієї фотографії?</div>
+              <div class="discussion-item">Навіщо сусідні знімки мають перекриватися?</div>
+              <div class="discussion-item">Коли місію потрібно відкласти?</div>
+              <div class="discussion-item">Чому для 3D-моделі потрібні різні ракурси?</div>
+              <div class="discussion-item">Яка професійна роль зацікавила найбільше?</div>
+            </div>
+            <h3 style="margin-top:18px;">Локальні результати</h3>
+            <div class="teacher-summary">
+              <div class="teacher-kpi"><strong>${history.length}</strong><span>проходжень</span></div>
+              <div class="teacher-kpi"><strong>${avg}</strong><span>середній бал</span></div>
+              <div class="teacher-kpi"><strong>${history.length ? Math.max(...history.map(x=>Number(x.total)||0)) : 0}</strong><span>кращий бал</span></div>
+            </div>
+            <p style="margin-top:10px; color:var(--text-dim); font-size:.86rem;">Статистика охоплює лише проходження на цьому пристрої.</p>
+          </aside>
+        </div>`;
+      const sync = () => {
+        state.teacher = {
+          grade: document.getElementById('teacherGrade').value,
+          scenario: document.getElementById('teacherScenario').value,
+          event: document.getElementById('teacherEvent').value,
+          projector: document.getElementById('teacherProjector').checked,
+          showScores: document.getElementById('teacherScores').checked,
+          showHints: document.getElementById('teacherHints').checked
+        };
+        saveState();
+      };
+      container.querySelectorAll('select,input').forEach(el => el.onchange = sync);
+      document.getElementById('teacherBack').onclick = () => { document.body.classList.remove('projector-mode','hide-live-scores'); state.view='start'; render(); };
+      document.getElementById('teacherReset').onclick = () => { state.teacher=createInitialState().teacher; render(); };
+      document.getElementById('teacherLaunch').onclick = () => {
+        sync();
+        const settings = {...state.teacher};
+        state = createInitialState();
+        state.teacher = settings;
+        if (settings.scenario !== 'random') state.weatherIdx = Number(settings.scenario);
+        if (settings.event !== 'random') state.simEventIdx = Number(settings.event);
+        document.body.classList.toggle('projector-mode', settings.projector);
+        document.body.classList.toggle('hide-live-scores', !settings.showScores);
+        state.view='stage'; state.stage=1;
+        render();
+        if (!settings.showHints) document.getElementById('btnHint').style.display='none';
+      };
+    }
+
+    function renderStageSummary(what, why, specialist) {
+      return `
+        <div class="stage-summary" role="region" aria-label="Підсумок етапу">
+          <div class="summary-item">
+            <h4>Що було зроблено</h4>
+            <p>${what}</p>
+          </div>
+          <div class="summary-item">
+            <h4>Чому це важливо</h4>
+            <p>${why}</p>
+          </div>
+          <div class="summary-item">
+            <h4>Хто виконує таку роботу</h4>
+            <p>${specialist}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStageFooter(options) {
+      const {
+        canCheck = true,
+        checkLabel = "Перевірити рішення",
+        canNext = false,
+        showRetry = false
+      } = options;
+
+      return `
+        <div class="stage-footer no-print">
+          <div>
+            ${state.stage > 1 ? `<button class="btn btn-secondary" id="btnPrevStage">← Назад</button>` : `<button class="btn btn-secondary" id="btnBackHome">← На головну</button>`}
+          </div>
+          <div class="footer-right">
+            ${showRetry ? `<button class="btn btn-warn" id="btnRetryStage">↻ Спробувати ще раз</button>` : ""}
+            ${canCheck ? `<button class="btn btn-primary" id="btnCheckStage">${checkLabel}</button>` : ""}
+            ${canNext ? `<button class="btn btn-success" id="btnNextStage">Продовжити →</button>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindCommonFooter(onCheck, onRetry) {
+      const prev = document.getElementById("btnPrevStage");
+      if (prev) prev.onclick = () => { clearInterval(simTimer); state.stage--; render(); };
+      const home = document.getElementById("btnBackHome");
+      if (home) home.onclick = () => { clearInterval(simTimer); state.view = "start"; render(); };
+      const check = document.getElementById("btnCheckStage");
+      if (check && onCheck) check.onclick = onCheck;
+      const retry = document.getElementById("btnRetryStage");
+      if (retry && onRetry) retry.onclick = onRetry;
+      const next = document.getElementById("btnNextStage");
+      if (next) {
+        next.onclick = () => {
+          clearInterval(simTimer);
+          if (state.stage < 8) {
+            state.stage++;
+            state.maxUnlocked = Math.max(state.maxUnlocked, state.stage);
+            render();
+          } else {
+            finishMission();
+          }
+        };
+      }
+    }
+
+    // =========================================================================
+    // РЕАЛІЗАЦІЯ КОЖНОГО З 8 ЕТАПІВ
+    // =========================================================================
+    function renderStage(container, stageNum) {
+      switch (stageNum) {
+        case 1: renderStage1(container); break;
+        case 2: renderStage2(container); break;
+        case 3: renderStage3(container); break;
+        case 4: renderStage4(container); break;
+        case 5: renderStage5(container); break;
+        case 6: renderStage6(container); break;
+        case 7: renderStage7(container); break;
+        case 8: renderStage8(container); break;
+      }
+    }
+
+    // --- ЕТАП 1 ---
+    function renderStage1(container) {
+      const opts = [
+        { id: "one_photo", title: "Одну красиву фотографію", desc: "Зробити один оглядовий знімок зверху на пам’ять." },
+        { id: "only_map", title: "Карту всієї території", desc: "Створити лише плоский план ділянки без об’ємної будівлі." },
+        { id: "only_3d", title: "3D-модель будівлі", desc: "Відтворити лише головний корпус без прилеглої території." },
+        { id: "both", title: "Карту території та 3D-модель будівлі", desc: "Поєднати точний ортофотоплан ділянки та об’ємну модель будівлі." }
+      ];
+
+      const isCorrect = state.s1Choice === "both";
+
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 1. Отримай завдання</h2>
+            <p class="stage-lead">
+              Замовник — навчальний центр: <em>«Потрібно створити детальну карту території навчального центру і 3D-модель головної будівлі. Матеріали використовуватимуть для планування території та віртуальної екскурсії»</em>.
+            </p>
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <h3 style="margin-bottom:10px; font-size:1.1rem;">Що саме має отримати замовник у результаті місії?</h3>
+            <div class="options-list" role="radiogroup" aria-label="Вибір результату місії">
+              ${opts.map(o => {
+                let cls = "option-card";
+                if (state.s1Choice === o.id) cls += " selected";
+                if (state.s1Checked && state.s1Choice === o.id) {
+                  cls += o.id === "both" ? " correct" : " warning";
+                }
+                return `
+                  <button class="${cls}" data-choice="${o.id}" role="radio" aria-checked="${state.s1Choice === o.id}">
+                    <span class="option-title">${o.title}</span>
+                    <span class="option-meta">${o.desc}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            ${state.s1Checked ? (isCorrect ? `
+              <div class="callout success">
+                <div class="callout-title">✅ Завдання визначено правильно!</div>
+                <p>Однієї фотографії недостатньо. Для карти та 3D-моделі потрібно зробити багато знімків із різних точок. Спеціальна програма знайде на фотографіях однакові об’єкти та поєднає знімки.</p>
+              </div>
+              <div class="term-box">
+                <p style="margin-bottom:6px;"><strong>Ортофотоплан</strong> — це фотографічна карта території, на якій можна правильно визначати розташування об’єктів.</p>
+                <p><strong>3D-модель</strong> — це цифрове об’ємне представлення будівлі або місцевості, яке можна повертати та розглядати з різних боків.</p>
+              </div>
+              ${renderStageSummary(
+                "Визначено кінцеву мету місії: ортофотоплан усієї ділянки та 3D-модель головної будівлі.",
+                "Чітке розуміння результату визначає вибір камери, висоти та маршруту польоту.",
+                "GIS-фахівець та планувальник місії."
+              )}
+            ` : `
+              <div class="callout warn">
+                <div class="callout-title">⚠️ Рішення потрібно переглянути</div>
+                <p>Перевір умову замовлення: навчальному центру потрібні матеріали і для планування всієї території, і для віртуальної екскурсії будівлею. Обери повний варіант!</p>
+              </div>
+            `) : ""}
+          </div>
+          <div class="visual-box">
+            ${renderTerritorySVG()}
+            <div class="legend">
+              <span class="legend-item"><i class="dot" style="background:#38bdf8;"></i> Межі ділянки</span>
+              <span class="legend-item"><i class="dot" style="background:#2563eb;"></i> Головна будівля</span>
+              <span class="legend-item"><i class="dot" style="background:#15803d;"></i> Дерева</span>
+              <span class="legend-item"><i class="dot" style="background:#facc15;"></i> Опори</span>
+              <span class="legend-item"><i class="dot" style="background:#f87171;"></i> Закрита зона</span>
+              <span class="legend-item"><i class="dot" style="background:#34d399;"></i> Точка старту</span>
+            </div>
+          </div>
+        </div>
+        ${renderStageFooter({
+          canCheck: Boolean(state.s1Choice) && !state.s1Checked,
+          canNext: state.s1Checked && isCorrect,
+          showRetry: state.s1Checked && !isCorrect
+        })}
+      `;
+
+      container.querySelectorAll("[data-choice]").forEach(btn => {
+        btn.onclick = () => {
+          state.s1Choice = btn.dataset.choice;
+          state.s1Checked = false;
+          render();
+        };
+      });
+
+      bindCommonFooter(
+        () => {
+          state.s1Checked = true;
+          if (state.s1Choice === "both") {
+            state.scores.s1 = 10;
+            state.rolePoints.gis += 2;
+            state.rolePoints.planner += 1;
+          }
+          render();
+        },
+        () => {
+          state.s1Choice = null;
+          state.s1Checked = false;
+          render();
+        }
+      );
+    }
+
+    // --- ЕТАП 2 ---
+    function renderStage2(container) {
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 2. Познайомся з командою</h2>
+            <p class="stage-lead">
+              Створення цифрової карти та 3D-моделі — це командна робота. Натисни на картки фахівців, щоб дізнатися про їхні обов’язки, та обери роль, яка найбільше тебе зацікавила.
+            </p>
+          </div>
+        </div>
+        <div class="prof-grid">
+          ${PROFESSIONS.map(p => {
+            const isInspected = state.inspectedProfs.includes(p.id);
+            const isFav = state.favoriteProf === p.id;
+            return `
+              <div class="prof-card ${isInspected ? "inspected" : ""} ${isFav ? "fav" : ""}">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                  <div class="prof-icon">${p.icon}</div>
+                  ${isFav ? `<span style="color:var(--success); font-weight:700; font-size:0.85rem;">★ Мій інтерес</span>` : ""}
+                </div>
+                <h3 style="font-size:1.08rem;">${p.title}</h3>
+                <p style="font-size:0.94rem; color:var(--text-muted);">${p.short}</p>
+                ${isInspected ? `<p style="font-size:0.88rem; color:#bae6fd; background:rgba(8,18,38,0.5); padding:8px 10px; border-radius:8px;">${p.detail}</p>` : ""}
+                <div style="margin-top:auto; display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-sm" data-inspect="${p.id}">
+                    ${isInspected ? "Деталі відкрито ✓" : "Дізнатися більше"}
+                  </button>
+                  <button class="btn ${isFav ? "btn-success" : "btn-secondary"} btn-sm" data-fav="${p.id}">
+                    ${isFav ? "Обрано як цікаву" : "Цікавить ця роль"}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        ${state.favoriteProf ? `
+          <div class="callout success">
+            <div class="callout-title">🌟 Роль обрано: ${PROFESSIONS.find(p => p.id === state.favoriteProf).title}</div>
+            <p>Чудовий вибір! Ми врахуємо твій інтерес у підсумковій профорієнтаційній рекомендації. У роботі з безпілотниками важлива взаємодія всіх шести фахівців.</p>
+          </div>
+          ${renderStageSummary(
+            "Ознайомлено зі складом команди «АероКарта» та обрано найбільш цікавий професійний напрям.",
+            "Навіть найкращий пілот не створить карту сам без планувальника маршруту, інженера камери, фотограмметриста, GIS-фахівця та контролю якості.",
+            "Уся міждисциплінарна команда безпілотних систем."
+          )}
+        ` : `
+          <div class="callout">
+            <div class="callout-title">Підказка для переходу далі</div>
+            <p>Переглянь картки фахівців і натисни кнопку «Цікавить ця роль» на тій професії, яка тобі найбільше до вподоби.</p>
+          </div>
+        `}
+
+        ${renderStageFooter({
+          canCheck: false,
+          canNext: Boolean(state.favoriteProf)
+        })}
+      `;
+
+      container.querySelectorAll("[data-inspect]").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.inspect;
+          if (!state.inspectedProfs.includes(id)) state.inspectedProfs.push(id);
+          render();
+        };
+      });
+
+      container.querySelectorAll("[data-fav]").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.fav;
+          if (!state.inspectedProfs.includes(id)) state.inspectedProfs.push(id);
+          state.favoriteProf = id;
+          state.s2Checked = true;
+          state.scores.s2 = 10;
+          render();
+        };
+      });
+
+      bindCommonFooter();
+    }
+
+    // --- ЕТАП 3 ---
+    function renderStage3(container) {
+      const kits = [
+        {
+          id: "light",
+          name: "Комплект «Легкий старт»",
+          bullets: [
+            "Невеликий легкий безпілотник;",
+            "Проста камера базової чіткості;",
+            "Невеликий запас енергії, але мала вага;",
+            "Підходить для коротких ознайомчих польотів, проте може не дати достатньої деталізації для 3D-моделі."
+          ]
+        },
+        {
+          id: "cartographer",
+          name: "Комплект «Картограф»",
+          bullets: [
+            "Камера з якісними чіткими знімками;",
+            "Автоматичне збереження координат кожної фотографії;",
+            "Достатній запас енергії для обльоту ділянки;",
+            "Добре підходить для створення точної карти території."
+          ]
+        },
+        {
+          id: "3d",
+          name: "Комплект «3D-дослідник»",
+          bullets: [
+            "Камера високої роздільної здатності;",
+            "Максимальна деталізація фасадів і даху;",
+            "Більша маса обладнання та коротший час польоту;",
+            "Добре підходить для детальної 3D-моделі будівлі."
+          ]
+        }
+      ];
+
+      const ready = Boolean(state.kitMap && state.kit3d);
+      const optimal = state.kitMap === "cartographer" && (state.kit3d === "3d" || state.kit3d === "cartographer");
+
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 3. Обери обладнання</h2>
+            <p class="stage-lead">
+              Добери комплект для створення карти території та комплект для 3D-моделі будівлі. Ти можеш обрати один універсальний комплект для обох завдань або два різні комплекти.
+            </p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btnEngineerTip">💡 Порада інженера</button>
+        </div>
+
+        <div class="prof-grid" style="margin-bottom:16px;">
+          ${kits.map(k => `
+            <div class="prof-card">
+              <h3 style="color:var(--accent); font-size:1.1rem;">${k.name}</h3>
+              <ul style="padding-left:18px; color:var(--text-muted); font-size:0.93rem; display:flex; flex-direction:column; gap:5px;">
+                ${k.bullets.map(b => `<li>${b}</li>`).join("")}
+              </ul>
+              <div style="margin-top:auto; display:flex; flex-direction:column; gap:6px; padding-top:8px;">
+                <button class="btn btn-sm ${state.kitMap === k.id ? "btn-primary" : "btn-secondary"}" data-mapkit="${k.id}">
+                  ${state.kitMap === k.id ? "✓ Для карти території" : "Обрати для карти"}
+                </button>
+                <button class="btn btn-sm ${state.kit3d === k.id ? "btn-success" : "btn-secondary"}" data-3dkit="${k.id}">
+                  ${state.kit3d === k.id ? "✓ Для 3D-моделі будівлі" : "Обрати для 3D-моделі"}
+                </button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="term-box">
+          <strong>Важливі принципи вибору техніки:</strong>
+          <ul style="padding-left:18px; margin-top:6px; color:var(--text-muted);">
+            <li>Легше обладнання може довше залишатися в повітрі.</li>
+            <li>Потужніша камера дає більше деталей, але може бути важчою і швидше витрачати батарею.</li>
+            <li>Координати фотографій допомагають програмі правильно розмістити знімки на карті.</li>
+            <li>Кількість мегапікселів не є єдиною ознакою якості — важливі чіткість об’єктива та стабільність польоту.</li>
+          </ul>
+        </div>
+
+        ${state.s3Checked ? `
+          <div class="callout ${optimal ? "success" : "warn"}">
+            <div class="callout-title">${optimal ? "✅ Чудовий інженерний баланс!" : "ℹ️ Рішення прийнято, але зверни увагу на особливості"}</div>
+            <p>${
+              state.kitMap === "cartographer" && state.kit3d === "3d"
+                ? "Ви поєднали найкращі сторони двох комплектів: «Картограф» із записом координат і добрим запасом батареї покриє всю територію, а «3D-дослідник» забезпечить високу деталізацію головної будівлі."
+                : state.kitMap === "cartographer" && state.kit3d === "cartographer"
+                ? "Універсальний вибір «Картограф» дозволить виконати обидва завдання одним комплектом із координатами, хоча дрібні деталі фасаду будуть трохи менш чіткими, ніж у «3D-дослідника»."
+                : "Якщо для карти взяти важкий «3D-дослідник», батарея розрядиться швидше, а «Легкий старт» не записує точні координати й дає слабку деталізацію 3D-моделі."
+            }</p>
+          </div>
+          ${renderStageSummary(
+            "Підібрано комплекти обладнання відповідно до завдань картографування та 3D-моделювання.",
+            "Правильний баланс між масою камери, запасом енергії та записом координат забезпечує якісні дані без ризику розряду батареї.",
+            "Інженер корисного навантаження (інженер камери)."
+          )}
+        ` : ""}
+
+        ${renderStageFooter({
+          canCheck: ready && !state.s3Checked,
+          canNext: state.s3Checked,
+          showRetry: state.s3Checked && !optimal
+        })}
+      `;
+
+      document.getElementById("btnEngineerTip").onclick = () => {
+        openModal("Порада інженера обладнання", `
+          <p style="font-size:1.05rem; margin-bottom:10px;">«Подумай, чи однаково важливі велика територія та дрібні деталі будівлі».</p>
+          <p style="color:var(--text-muted);">Для великої території важливі запас енергії та автоматичні координати знімків. А для головної будівлі в центрі ділянки важлива висока чіткість деталей стін і даху.</p>
+        `);
+      };
+
+      container.querySelectorAll("[data-mapkit]").forEach(btn => {
+        btn.onclick = () => { state.kitMap = btn.dataset.mapkit; state.s3Checked = false; render(); };
+      });
+      container.querySelectorAll("[data-3dkit]").forEach(btn => {
+        btn.onclick = () => { state.kit3d = btn.dataset["3dkit"]; state.s3Checked = false; render(); };
+      });
+
+      bindCommonFooter(
+        () => {
+          state.s3Checked = true;
+          let pts = 8;
+          if (state.kitMap === "cartographer") { pts += 4; state.rolePoints.engineer += 2; state.rolePoints.gis += 1; }
+          if (state.kit3d === "3d") { pts += 3; state.rolePoints.engineer += 2; state.rolePoints.photogrammetrist += 1; }
+          else if (state.kit3d === "cartographer") { pts += 2; state.rolePoints.engineer += 1; }
+          state.scores.s3 = Math.min(15, pts);
+          render();
+        },
+        () => {
+          state.s3Checked = false;
+          render();
+        }
+      );
+    }
+
+    // --- ЕТАП 4 ---
+    function renderStage4(container) {
+      const modes = {
+        1: {
+          name: "Низько (близько 35 м)",
+          gsd: "~1.0 см на піксель (дуже висока деталізація)",
+          photos: "≈ 160 фотографій",
+          time: "24 хв (потрібна заміна батареї)",
+          desc: "Видно найдрібніші деталі даху й доріжок, але кожен кадр охоплює маленьку ділянку, тому потрібно набагато більше фотографій і часу."
+        },
+        2: {
+          name: "Середня висота (близько 65 м)",
+          gsd: "~2.0 см на піксель (оптимальна деталізація)",
+          photos: "≈ 75 фотографій",
+          time: "12 хв (один заряд батареї)",
+          desc: "Достатня деталізація для навчальної карти, помірна кількість фотографій і збалансований час місії."
+        },
+        3: {
+          name: "Високо (близько 115 м)",
+          gsd: "~3.8 см на піксель (низька деталізація)",
+          photos: "≈ 30 фотографій",
+          time: "6 хв (дуже швидко)",
+          desc: "Одна фотографія охоплює велику територію, потрібно менше кадрів, але дрібні об’єкти та опори видно гірше."
+        }
+      };
+
+      const cur = modes[state.altitude];
+
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 4. Обери висоту і деталізацію</h2>
+            <p class="stage-lead">
+              Переміщуй повзунок висоти польоту та спостерігай, як змінюється розмір території в одному кадрі, деталізація будівлі, кількість фотографій і тривалість місії.
+            </p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btnCurious">🔬 Для допитливих</button>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="slider-wrap">
+              <label for="altSlider" style="font-weight:700; display:block; margin-bottom:4px;">
+                Обраний режим: <span style="color:var(--accent);">${cur.name}</span>
+              </label>
+              <input type="range" id="altSlider" min="1" max="3" step="1" value="${state.altitude}" />
+              <div class="slider-labels">
+                <span>1. Низько</span>
+                <span>2. Середня висота</span>
+                <span>3. Високо</span>
+              </div>
+              <p style="margin-top:12px; color:var(--text-muted); font-size:0.95rem;">${cur.desc}</p>
+            </div>
+
+            <div class="cert-stats" style="margin-top:14px;">
+              <div class="cert-stat">
+                <div style="font-size:0.82rem; color:var(--text-dim);">Деталізація (GSD)</div>
+                <div style="font-weight:700; color:var(--accent); margin-top:4px;">${cur.gsd}</div>
+              </div>
+              <div class="cert-stat">
+                <div style="font-size:0.82rem; color:var(--text-dim);">Кількість знімків</div>
+                <div style="font-weight:700; color:#fff; margin-top:4px;">${cur.photos}</div>
+              </div>
+              <div class="cert-stat">
+                <div style="font-size:0.82rem; color:var(--text-dim);">Тривалість місії</div>
+                <div style="font-weight:700; color:#fff; margin-top:4px;">${cur.time}</div>
+              </div>
+            </div>
+
+            <div class="term-box">
+              <strong>GSD</strong> — це розмір ділянки земної поверхні, який відповідає одному пікселю фотографії. Менший GSD означає більше деталей.
+            </div>
+
+            ${state.s4Checked ? `
+              <div class="callout ${state.altitude === 2 ? "success" : "warn"}">
+                <div class="callout-title">${state.altitude === 2 ? "✅ Збалансований вибір висоти!" : "ℹ️ Враховано особливості обраної висоти"}</div>
+                <p>${
+                  state.altitude === 2
+                    ? "Середня висота дозволяє вкластися в один заряд батареї, отримати чітку карту й зберегти добру деталізацію."
+                    : state.altitude === 1
+                    ? "Низький політ дасть чудову деталізацію, але потребуватиме значно більше фотографій та часу."
+                    : "Високий політ зекономить час, проте дрібні елементи будівлі будуть менш чіткими."
+                }</p>
+              </div>
+              ${renderStageSummary(
+                "Визначено висоту польоту та оцінено її вплив на деталізацію (GSD) і час роботи.",
+                "Висота польоту напряму керує компромісом між чіткістю знімків і площею, яку охоплює один кадр.",
+                "Планувальник місії та фотограмметрист."
+              )}
+            ` : ""}
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="visual-box">
+              <div style="font-size:0.88rem; color:var(--text-muted); font-weight:600;">Охоплення території одним кадром (світлий прямокутник):</div>
+              ${renderTerritorySVG({ showRoute: "C", altitude: state.altitude, dronePos: { x: 250, y: 145 } })}
+            </div>
+            <div class="visual-box">
+              ${renderIsometric3DBuildingSVG(state.altitude)}
+            </div>
+          </div>
+        </div>
+
+        ${renderStageFooter({
+          canCheck: !state.s4Checked,
+          canNext: state.s4Checked,
+          showRetry: state.s4Checked && state.altitude !== 2
+        })}
+      `;
+
+      document.getElementById("altSlider").oninput = (e) => {
+        state.altitude = Number(e.target.value);
+        state.s4Checked = false;
+        render();
+      };
+
+      document.getElementById("btnCurious").onclick = () => {
+        openModal("Для допитливих: від чого залежить деталізація?", `
+          <p style="font-size:1.05rem; margin-bottom:10px;">
+            <strong>Висота польоту, камера та об’єктив разом визначають, наскільки дрібні об’єкти можна побачити на зображенні.</strong>
+          </p>
+          <p style="color:var(--text-muted);">
+            Уяви, що ти дивишся на сторінку книжки з відстані 30 сантиметрів — видно кожну літеру. Якщо відійти на 5 метрів, видно всю сторінку цілком, але дрібні літери зливаються. Так само працює і камера на безпілотнику!
+          </p>
+        `);
+      };
+
+      bindCommonFooter(
+        () => {
+          state.s4Checked = true;
+          state.scores.s4 = state.altitude === 2 ? 10 : 7;
+          state.rolePoints.planner += state.altitude === 2 ? 2 : 1;
+          state.rolePoints.photogrammetrist += 1;
+          render();
+        },
+        () => {
+          state.s4Checked = false;
+          render();
+        }
+      );
+    }
+
+    // --- ЕТАП 5 ---
+    function renderStage5(container) {
+      const routes = [
+        { id: "A", title: "Маршрут A. Одна пряма лінія", desc: "Безпілотник пролітає лише один раз через центр території." },
+        { id: "B", title: "Маршрут B. Хаотичний політ", desc: "Безпілотник рухається в різних напрямках без чіткого плану." },
+        { id: "C", title: "Маршрут C. Паралельні лінії «змійкою»", desc: "Безпілотник послідовно фотографує всю ділянку, оминаючи закриту зону." }
+      ];
+
+      const overlaps = [
+        { id: "low", title: "Недостатнє перекриття", info: "Додатково: приблизно 40–50%", desc: "Ризик пропусків — програмі важко знайти спільні точки." },
+        { id: "rec", title: "Рекомендоване перекриття", info: "Додатково: приблизно 70–80%", desc: "Допомагає програмі надійно знайти однакові точки і зшити карту." },
+        { id: "high", title: "Дуже велике перекриття", info: "Додатково: понад 90%", desc: "Надмірна кількість фотографій і значне збільшення часу місії." }
+      ];
+
+      const ready = Boolean(state.routeChoice && state.overlapChoice);
+      const isOptimal = state.routeChoice === "C" && state.overlapChoice === "rec" && state.obliqueAdded;
+
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 5. Сплануй маршрут</h2>
+            <p class="stage-lead">
+              Обери траєкторію польоту, налаштуй перекриття сусідніх знімків і виріши, чи потрібно додати обліт головної будівлі під кутом.
+            </p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div>
+              <h3 style="font-size:1.05rem; margin-bottom:8px;">1. Траєкторія польоту над територією:</h3>
+              <div class="options-list">
+                ${routes.map(r => `
+                  <button class="option-card ${state.routeChoice === r.id ? "selected" : ""}" data-route="${r.id}">
+                    <span class="option-title">${r.title}</span>
+                    <span class="option-meta">${r.desc}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div>
+              <h3 style="font-size:1.05rem; margin-bottom:8px;">2. Перекриття сусідніх фотографій:</h3>
+              <div class="options-list">
+                ${overlaps.map(ov => `
+                  <button class="option-card ${state.overlapChoice === ov.id ? "selected" : ""}" data-overlap="${ov.id}">
+                    <span class="option-title"><span>${ov.title}</span><span style="font-size:0.82rem; color:var(--accent);">${ov.info}</span></span>
+                    <span class="option-meta">${ov.desc}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="check-group">
+              <label class="check-item">
+                <input type="checkbox" id="chkOblique" ${state.obliqueAdded ? "checked" : ""} />
+                <span>
+                  <strong>Додати обліт головної будівлі під кутом для 3D-моделі</strong><br/>
+                  <span style="font-size:0.9rem; color:var(--text-muted);">Для карти використовують фото зверху, а для об’ємної моделі корисно сфотографувати стіни будівлі під кутом із різних боків.</span>
+                </span>
+              </label>
+            </div>
+
+            ${state.s5Checked ? `
+              <div class="callout ${state.routeChoice === "C" ? "success" : "warn"}">
+                <div class="callout-title">${state.routeChoice === "C" ? "✅ План маршруту перевірено!" : "⚠️ Маршрут потребує покращення"}</div>
+                <p>Для створення карти безпілотник найчастіше рухається паралельними маршрутами. Такий політ нагадує «змійку» або рух газонокосарки.</p>
+                ${state.routeChoice !== "C" ? `<p style="margin-top:6px;"><strong>Повернися до плану і виправ маршрут:</strong> при маршруті ${state.routeChoice} значна частина території залишається без фотографій.</p>` : ""}
+                ${!state.obliqueAdded ? `<p style="margin-top:6px;"><strong>Порада для 3D:</strong> без обльоту під кутом стіни будівлі на 3D-моделі вийдуть розмитими. Спробуй додати обліт!</p>` : ""}
+              </div>
+              ${state.routeChoice === "C" ? renderStageSummary(
+                "Побудовано паралельний маршрут «змійкою» з контрольованим перекриттям та обходом закритої зони.",
+                "Рівномірне покриття і перекриття знімків дозволяють програмі знайти спільні точки і точно зшити карту.",
+                "Планувальник місії та фотограмметрист."
+              ) : ""}
+            ` : ""}
+          </div>
+
+          <div class="visual-box">
+            ${renderTerritorySVG({
+              showRoute: state.routeChoice,
+              overlap: state.overlapChoice || "rec",
+              oblique: state.obliqueAdded,
+              altitude: state.altitude
+            })}
+            <div class="legend">
+              <span class="legend-item"><i class="dot" style="background:rgba(34,211,238,0.45);"></i> Прямокутники покриття фотографій</span>
+              <span class="legend-item"><i class="dot" style="background:#34d399;"></i> Обліт для 3D-моделі</span>
+              <span class="legend-item"><i class="dot" style="background:#f87171;"></i> Обхід закритої зони</span>
+            </div>
+          </div>
+        </div>
+
+        ${renderStageFooter({
+          canCheck: ready && (!state.s5Checked || state.routeChoice !== "C"),
+          canNext: state.s5Checked && state.routeChoice === "C",
+          showRetry: state.s5Checked && !isOptimal
+        })}
+      `;
+
+      container.querySelectorAll("[data-route]").forEach(btn => {
+        btn.onclick = () => { state.routeChoice = btn.dataset.route; state.s5Checked = false; render(); };
+      });
+      container.querySelectorAll("[data-overlap]").forEach(btn => {
+        btn.onclick = () => { state.overlapChoice = btn.dataset.overlap; state.s5Checked = false; render(); };
+      });
+      document.getElementById("chkOblique").onchange = (e) => {
+        state.obliqueAdded = e.target.checked;
+        state.s5Checked = false;
+        render();
+      };
+
+      bindCommonFooter(
+        () => {
+          state.s5Checked = true;
+          let pts = 0;
+          if (state.routeChoice === "C") { pts += 10; state.rolePoints.planner += 3; }
+          if (state.overlapChoice === "rec") { pts += 6; state.rolePoints.photogrammetrist += 2; }
+          else if (state.overlapChoice === "high") { pts += 3; }
+          if (state.obliqueAdded) { pts += 4; state.rolePoints.photogrammetrist += 2; }
+          state.scores.s5 = pts;
+          render();
+        },
+        () => {
+          state.s5Checked = false;
+          render();
+        }
+      );
+    }
+
+    // --- ЕТАП 6 ---
+    function renderStage6(container) {
+      const scenario = WEATHER_SCENARIOS[state.weatherIdx];
+      const checklistGroups = [
+        {
+          title: "🚁 Безпілотник",
+          items: [
+            { id: "c1", text: "Корпус і пропелери не пошкоджені", why: "Тріщина на пропелері може призвести до втрати рівноваги в повітрі." },
+            { id: "c2", text: "Батарея повністю заряджена", why: "Без повного заряду дрон може не повернутися з маршруту." },
+            { id: "c3", text: "Камера надійно закріплена", why: "Вібрація розмиє всі фотографії або пошкодить камеру." },
+            { id: "c4", text: "На карті пам’яті достатньо місця", why: "Якщо пам’ять закінчиться, частина ділянки залишиться без знімків." }
+          ]
+        },
+        {
+          title: "🗺️ Територія",
+          items: [
+            { id: "c5", text: "Межі ділянки перевірені", why: "Потрібно знати точні кордони роботи навчального центру." },
+            { id: "c6", text: "Закрита зона позначена", why: "Вліт у закриту зону суворо заборонений." },
+            { id: "c7", text: "Маршрут не проходить через перешкоди", why: "Дерева, опори та будівлі мають залишатися на безпечній відстані." },
+            { id: "c8", text: "Визначено безпечну точку старту та посадки", why: "Рівний майданчик без людей забезпечує безпечний зліт і посадку." }
+          ]
+        },
+        {
+          title: "🌤️ Умови",
+          items: [
+            { id: "c9", text: "Погода перевірена", why: "Раптовий дощ або пориви вітру небезпечні для електроніки." },
+            { id: "c10", text: "Сильного вітру немає", why: "Сильний вітер зносить дрон із маршруту і розряджає батарею." },
+            { id: "c11", text: "Освітлення підходить для фотографування", why: "Рівномірне світло дає якісні знімки без глибоких тіней." },
+            { id: "c12", text: "У зоні старту немає сторонніх осіб", why: "Безпека людей на землі — головний пріоритет пілота." }
+          ]
+        },
+        {
+          title: "📋 План",
+          items: [
+            { id: "c13", text: "Висоту вибрано", why: "Висота визначає деталізацію (GSD) майбутньої карти." },
+            { id: "c14", text: "Маршрути побудовано", why: "Паралельні лінії гарантують відсутність пропусків." },
+            { id: "c15", text: "Перекриття перевірено", why: "Перекриття потрібне для зшивання знімків у єдину карту." },
+            { id: "c16", text: "Запас енергії достатній", why: "Енергії має вистачити на політ і безпечне повернення." }
+          ]
+        }
+      ];
+
+      const allItems = checklistGroups.flatMap(g => g.items);
+      const missingItem = allItems.find(it => !state.checklist[it.id]);
+
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 6. Перевір умови та передпольотний чекліст</h2>
+            <p class="stage-lead">
+              Перед зльотом пілот оцінює поточну ситуацію на майданчику та перевіряє всі пункти передпольотного чекліста.
+            </p>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:18px;">
+          <div class="callout ${state.weatherResolved ? "success" : "warn"}" style="margin-top:0;">
+            <div class="callout-title" style="font-size:1.1rem;">${scenario.icon} ${scenario.title}</div>
+            <ul style="padding-left:18px; margin:8px 0 12px; display:flex; flex-direction:column; gap:5px;">
+              ${scenario.bullets.map(b => `<li>${b}</li>`).join("")}
+            </ul>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="btn btn-sm ${state.weatherChoice === "fly" ? "btn-primary" : "btn-secondary"}" data-wact="fly">Виконувати місію</button>
+              <button class="btn btn-sm ${state.weatherChoice === "change" ? "btn-primary" : "btn-secondary"}" data-wact="change">Змінити план</button>
+              <button class="btn btn-sm ${state.weatherChoice === "postpone" ? "btn-primary" : "btn-secondary"}" data-wact="postpone">Відкласти місію</button>
+            </div>
+            ${state.weatherChoice ? `
+              <p style="margin-top:10px; font-weight:600; color:${scenario.feedback[state.weatherChoice].ok ? "var(--success)" : "var(--warn)"};">
+                ${scenario.feedback[state.weatherChoice].msg}
+              </p>
+            ` : ""}
+          </div>
+
+          <div class="visual-box">
+            ${renderTerritorySVG({
+              showRoute: "C",
+              overlap: state.overlapChoice || "rec",
+              oblique: state.obliqueAdded,
+              newObstacle: scenario.id === "obstacle" && !state.weatherResolved
+            })}
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h3 style="font-size:1.15rem;">Передпольотний чекліст (${allItems.filter(i => state.checklist[i.id]).length} із ${allItems.length})</h3>
+          <button class="btn btn-secondary btn-sm" id="btnCheckAll">✓ Відзначити всі перевірені пункти</button>
+        </div>
+
+        <div class="checklist-grid">
+          ${checklistGroups.map(g => `
+            <div class="check-group">
+              <h3>${g.title}</h3>
+              ${g.items.map(it => `
+                <label class="check-item">
+                  <input type="checkbox" data-chk="${it.id}" ${state.checklist[it.id] ? "checked" : ""} />
+                  <span style="font-size:0.93rem;">${it.text}</span>
+                </label>
+              `).join("")}
+            </div>
+          `).join("")}
+        </div>
+
+        ${state.s6Checked && missingItem ? `
+          <div class="callout danger">
+            <div class="callout-title">⛔ Зліт заборонено: пропущено пункт «${missingItem.text}»</div>
+            <p><strong>Чому це важливо:</strong> ${missingItem.why} Відзнач усі критичні пункти чекліста перед початком симуляції.</p>
+          </div>
+        ` : ""}
+
+        ${state.s6Checked && !missingItem && state.weatherResolved ? `
+          <div class="callout success">
+            <div class="callout-title">✅ Усі перевірки виконано! Дозвіл на зліт отримано.</div>
+            <p>Команда «АероКарта» повністю готова до запуску симуляції місії.</p>
+          </div>
+          ${renderStageSummary(
+            "Оцінено погодні умови та виконано 16 пунктів передпольотного чекліста.",
+            "Ретельна перевірка техніки та обстановки перед стартом запобігає аваріям і втраті даних.",
+            "Зовнішній пілот БПЛА."
+          )}
+        ` : ""}
+
+        ${renderStageFooter({
+          canCheck: !state.s6Checked || Boolean(missingItem) || !state.weatherResolved,
+          checkLabel: "Підтвердити готовність до польоту",
+          canNext: state.s6Checked && !missingItem && state.weatherResolved
+        })}
+      `;
+
+      container.querySelectorAll("[data-wact]").forEach(btn => {
+        btn.onclick = () => {
+          state.weatherChoice = btn.dataset.wact;
+          if (scenario.feedback[state.weatherChoice].ok) {
+            state.weatherResolved = true;
+            state.scores.s6 = Math.max(state.scores.s6, 5);
+            state.rolePoints.pilot += 3;
+          }
+          render();
+        };
+      });
+
+      container.querySelectorAll("[data-chk]").forEach(chk => {
+        chk.onchange = (e) => {
+          state.checklist[chk.dataset.chk] = e.target.checked;
+          state.s6Checked = false;
+          render();
+        };
+      });
+
+      document.getElementById("btnCheckAll").onclick = () => {
+        allItems.forEach(it => { state.checklist[it.id] = true; });
+        render();
+      };
+
+      bindCommonFooter(() => {
+        state.s6Checked = true;
+        if (!state.weatherResolved) {
+          openModal("Спершу оціни умови польоту", "<p>Обери правильну дію в блоці ситуації вгорі (виконувати місію, змінити план або відкласти місію), перш ніж підтверджувати зліт.</p>");
+        } else if (!missingItem) {
+          state.scores.s6 = 15; // 5 за правильну оцінку умов + 10 за повний чекліст
+          state.rolePoints.pilot += 2;
+        }
+        render();
+      });
+    }
+
+    // --- ЕТАП 7 ---
+    function renderStage7(container) {
+      const ev = FLIGHT_EVENTS[state.simEventIdx];
+      const waypoints = [
+        { x: 60, y: 255, line: 1 },
+        { x: 75, y: 65, line: 1 },
+        { x: 425, y: 65, line: 1 },
+        { x: 425, y: 115, line: 2 },
+        { x: 75, y: 115, line: 2 },
+        { x: 75, y: 165, line: 3 },
+        { x: 425, y: 165, line: 3 },
+        { x: 320, y: 215, line: 4 },
+        { x: 75, y: 215, line: 4 },
+        { x: 60, y: 255, line: 4 }
+      ];
+
+      const idx = Math.min(waypoints.length - 1, Math.floor((state.simProgress / 100) * (waypoints.length - 1)));
+      const curWp = waypoints[idx];
+
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 7. Симуляція виконання місії</h2>
+            <p class="stage-lead">
+              Запусти симуляцію польоту безпілотника паралельними маршрутами. Під час місії виникне робоча ситуація, де потрібно прийняти безпечне та логічне рішення.
+            </p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="visual-box">
+            ${renderTerritorySVG({
+              showRoute: "C",
+              overlap: state.overlapChoice || "rec",
+              oblique: state.obliqueAdded,
+              altitude: state.altitude,
+              dronePos: { x: curWp.x, y: curWp.y }
+            })}
+            <div class="cert-stats" style="margin:4px 0 0;">
+              <div class="cert-stat">
+                <div style="font-size:0.78rem; color:var(--text-dim);">Маршрут</div>
+                <div style="font-weight:700; color:var(--accent);">Лінія ${curWp.line} із 4</div>
+              </div>
+              <div class="cert-stat">
+                <div style="font-size:0.78rem; color:var(--text-dim);">Фотографії</div>
+                <div style="font-weight:700; color:#fff;">${state.simPhotos} шт.</div>
+              </div>
+              <div class="cert-stat">
+                <div style="font-size:0.78rem; color:var(--text-dim);">Заряд батареї</div>
+                <div style="font-weight:700; color:${state.simBattery < 35 ? "var(--warn)" : "var(--success)"};">${state.simBattery}%</div>
+              </div>
+              <div class="cert-stat">
+                <div style="font-size:0.78rem; color:var(--text-dim);">Покриття</div>
+                <div style="font-weight:700; color:#38bdf8;">${state.simProgress}%</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            ${!state.simStarted && !state.simCompleted ? `
+              <div class="callout">
+                <div class="callout-title">Готовність до запуску симуляції</div>
+                <p>Натисни кнопку нижче, щоб безпілотник злетів із точки старту H та розпочав фотографування території.</p>
+                <button class="btn btn-primary" id="btnRunSim" style="margin-top:12px;">▶ Запустити політ безпілотника</button>
+              </div>
+            ` : ""}
+
+            ${state.simStarted && !state.simPausedForEvent && !state.simCompleted ? `
+              <div class="callout">
+                <div class="callout-title">🛸 Триває автоматичний політ...</div>
+                <p>Безпілотник рухається паралельними лініями та робить знімки із заданим перекриттям.</p>
+              </div>
+            ` : ""}
+
+            ${state.simPausedForEvent && !state.simEventResolved ? `
+              <div class="callout warn">
+                <div class="callout-title">⚡ ${ev.title}</div>
+                <p style="margin-bottom:12px;">${ev.desc}</p>
+                <div class="options-list">
+                  ${ev.options.map(op => `
+                    <button class="option-card ${state.simEventChoice === op.id ? "warning" : ""}" data-evopt="${op.id}">
+                      <span class="option-title">${op.text}</span>
+                    </button>
+                  `).join("")}
+                </div>
+                ${state.simEventChoice ? `
+                  <p style="margin-top:10px; color:var(--warn); font-weight:600;">
+                    ${ev.options.find(o => o.id === state.simEventChoice).msg} Спробуй обрати безпечніший варіант!
+                  </p>
+                ` : ""}
+              </div>
+            ` : ""}
+
+            ${state.simCompleted ? `
+              <div class="callout success">
+                <div class="callout-title">✅ Місію в повітрі успішно завершено!</div>
+                <p>${ev.options.find(o => o.ok).msg}</p>
+                <p style="margin-top:6px;">Безпілотник повернувся на точку старту H із безпечним залишком заряду ${state.simBattery}%.</p>
+              </div>
+              ${renderStageSummary(
+                "Виконано політ паралельними маршрутами та прийнято безпечне рішення під час нештатної події.",
+                "Уміння спокійно оцінити заряд батареї та якість зйомки в польоті рятує техніку і результат роботи.",
+                "Зовнішній пілот БПЛА та планувальник місії."
+              )}
+            ` : ""}
+          </div>
+        </div>
+
+        ${renderStageFooter({
+          canCheck: false,
+          canNext: state.simCompleted
+        })}
+      `;
+
+      const runBtn = document.getElementById("btnRunSim");
+      if (runBtn) {
+        runBtn.onclick = () => {
+          state.simStarted = true;
+          startSimulationLoop();
+          render();
+        };
+      }
+
+      container.querySelectorAll("[data-evopt]").forEach(btn => {
+        btn.onclick = () => {
+          const chosen = ev.options.find(o => o.id === btn.dataset.evopt);
+          state.simEventChoice = chosen.id;
+          if (chosen.ok) {
+            state.simEventResolved = true;
+            state.simPausedForEvent = false;
+            state.scores.s7 = 10;
+            state.rolePoints.pilot += 2;
+            state.rolePoints.qa += 1;
+            startSimulationLoop();
+          }
+          render();
+        };
+      });
+
+      bindCommonFooter();
+    }
+
+    function startSimulationLoop() {
+      clearInterval(simTimer);
+      simTimer = setInterval(() => {
+        if (state.simPausedForEvent || state.simCompleted) {
+          clearInterval(simTimer);
+          return;
+        }
+        state.simProgress = Math.min(100, state.simProgress + 10);
+        state.simPhotos = Math.round((state.simProgress / 100) * (state.altitude === 1 ? 156 : state.altitude === 3 ? 32 : 76));
+        state.simBattery = Math.max(24, 100 - Math.round(state.simProgress * 0.62));
+
+        if (state.simProgress >= 50 && !state.simEventResolved) {
+          state.simPausedForEvent = true;
+          clearInterval(simTimer);
+        } else if (state.simProgress >= 100) {
+          state.simCompleted = true;
+          clearInterval(simTimer);
+        }
+        render();
+      }, 450);
+    }
+
+    // --- ЕТАП 8 ---
+    function renderStage8(container) {
+      const selectedPhoto = GALLERY_PHOTOS.find(p => p.id === state.selectedPhotoId) || GALLERY_PHOTOS[0];
+      const verdictOptions = [
+        { id: "ok", label: "Нормальний кадр (придатний)" },
+        { id: "blur", label: "Нечітке зображення" },
+        { id: "brightness", label: "Неправильна яскравість (темний/світлий)" },
+        { id: "nogps", label: "Відсутність координат" },
+        { id: "gap", label: "Пропущена ділянка (мале перекриття)" }
+      ];
+
+      const allClassified = GALLERY_PHOTOS.every(p => Boolean(state.photoVerdicts[p.id]));
+
+      let correctCount = 0;
+      GALLERY_PHOTOS.forEach(p => {
+        const v = state.photoVerdicts[p.id];
+        if (p.type === "ok" && v === "ok") correctCount++;
+        else if (p.type === "blur" && v === "blur") correctCount++;
+        else if ((p.type === "dark" || p.type === "bright") && v === "brightness") correctCount++;
+        else if (p.type === "nogps" && v === "nogps") correctCount++;
+        else if (p.type === "gap" && v === "gap") correctCount++;
+      });
+
+      const isPipelineCorrect = state.pipelineOrder.every((id, idx) => id === PIPELINE_CORRECT[idx].id);
+
+      container.innerHTML = `
+        <div class="stage-header">
+          <div>
+            <h2 class="stage-title">Етап 8. Перевір фотографії та збережи результат</h2>
+            <p class="stage-lead">
+              Політ є лише частиною роботи. Перед створенням карти фахівець обов’язково перевіряє всі фотографії. Натисни на кожен знімок у галереї та визнач його стан.
+            </p>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:20px;">
+          <div>
+            <div class="photo-grid">
+              ${GALLERY_PHOTOS.map(p => {
+                const v = state.photoVerdicts[p.id];
+                const isActive = state.selectedPhotoId === p.id;
+                let cls = "photo-card";
+                if (isActive) cls += " active";
+                if (v === "ok") cls += " classified-ok";
+                else if (v) cls += " classified-bad";
+
+                return `
+                  <button class="${cls}" data-pid="${p.id}">
+                    <div class="photo-thumb">${renderPhotoThumbnailSVG(p)}</div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700;">
+                      <span>${p.code}</span>
+                      <span style="color:${v ? (v === "ok" ? "var(--success)" : "var(--warn)") : "var(--text-dim)"};">
+                        ${v ? (v === "ok" ? "✓ Придатний" : "⚠ Дефект") : "Не перевірено"}
+                      </span>
+                    </div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); text-align:left;">${p.zone}</div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="visual-box">
+            <h3 style="font-size:1.05rem; color:var(--accent);">Інспектор кадру: ${selectedPhoto.code}</h3>
+            <p style="font-size:0.92rem; color:var(--text-muted);">Ділянка: <strong>${selectedPhoto.zone}</strong></p>
+            <div style="height:140px; border-radius:10px; overflow:hidden;">${renderPhotoThumbnailSVG(selectedPhoto)}</div>
+            <p style="font-size:0.9rem; color:#bae6fd;">Підказка інспектора: ${selectedPhoto.label}</p>
+            <div class="options-list">
+              ${verdictOptions.map(vo => `
+                <button class="option-card ${state.photoVerdicts[selectedPhoto.id] === vo.id ? "selected" : ""}" data-verdict="${vo.id}" style="padding:10px 12px;" ${state.galleryChecked ? "disabled" : ""}>
+                  <span style="font-weight:600; font-size:0.94rem;">${vo.label}</span>
+                </button>
+              `).join("")}
+            </div>
+            ${allClassified && !state.galleryChecked ? `
+              <button class="btn btn-primary" id="btnVerifyGallery" style="margin-top:8px;">Завершити перевірку фотографій</button>
+            ` : ""}
+          </div>
+        </div>
+
+        ${state.galleryChecked ? `
+          <div class="callout success" style="margin-bottom:18px;">
+            <div class="callout-title">✅ Результат перевірки галереї (точно визначено ${correctCount} із ${GALLERY_PHOTOS.length} кадрів)</div>
+            <ul style="padding-left:18px; margin-top:6px; display:flex; flex-direction:column; gap:4px;">
+              <li><strong>Придатні фотографії:</strong> IMG_001, IMG_003, IMG_005, IMG_009 — готові до обробки.</li>
+              <li><strong>Потрібно сфотографувати повторно:</strong> дах будівлі (IMG_002), південний двір (IMG_004), фасад без GPS (IMG_006), спортмайданчик (IMG_007) та північну межу (IMG_008).</li>
+              <li><strong>Висновок:</strong> базовий ортофотоплан центру ділянки створити можна, але для повноцінної 3D-моделі будівлі потрібен короткий повторний обліт проблемних точок.</li>
+            </ul>
+          </div>
+        ` : ""}
+
+        <!-- Як фотографії перетворюються на результат -->
+        <div style="border-top:1px solid var(--border); padding-top:18px;">
+          <h3 style="font-size:1.15rem; margin-bottom:6px;">Як фотографії перетворюються на ортофотоплан і 3D-модель?</h3>
+          <p style="color:var(--text-muted); margin-bottom:12px; font-size:0.95rem;">
+            Розташуй 7 етапів обробки даних у правильному порядку за допомогою кнопок ↑ та ↓:
+          </p>
+          <div class="pipeline-list">
+            ${state.pipelineOrder.map((stepId, index) => {
+              const item = PIPELINE_CORRECT.find(x => x.id === stepId);
+              return `
+                <div class="pipeline-row">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <span class="pipeline-num">${index + 1}</span>
+                    <div>
+                      <div style="font-weight:700;">${item.text}</div>
+                      <div style="font-size:0.85rem; color:var(--text-muted);">${item.viz}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button class="btn btn-secondary btn-sm" data-moveup="${index}" ${index === 0 ? "disabled" : ""} aria-label="Підняти вище">↑</button>
+                    <button class="btn btn-secondary btn-sm" data-movedown="${index}" ${index === state.pipelineOrder.length - 1 ? "disabled" : ""} aria-label="Опустити нижче">↓</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="term-box">
+            <strong>Хмара точок</strong> — це велика кількість точок у тривимірному просторі, з яких поступово утворюється цифрова форма об’єкта.
+          </div>
+
+          ${state.pipelineChecked ? `
+            <div class="callout ${isPipelineCorrect ? "success" : "warn"}">
+              <div class="callout-title">${isPipelineCorrect ? "✅ Послідовність фотограмметричної обробки ідеальна!" : "⚠️ Порядок кроків потрібно уточнити"}</div>
+              <p>${
+                isPipelineCorrect
+                  ? "Саме так фотограмметрист і GIS-фахівець перетворюють сотні окремих знімків на точну цифрову карту та об’ємну модель."
+                  : "Зверни увагу: спочатку знімки перевіряють, потім знаходять спільні точки, будують хмару точок, далі — 3D-модель і ортофотоплан, і наприкінці перевіряють результат."
+              }</p>
+            </div>
+          ` : ""}
+
+          ${state.galleryChecked && state.pipelineChecked ? renderStageSummary(
+            "Проведено контроль якості знімків і відтворено повний цикл створення 3D-моделі та ортофотоплану.",
+            "Без перевірки кадрів помилки перенесуться на карту, а розуміння етапів обробки показує цінність кожного знімка.",
+            "Фахівець із контролю якості, фотограмметрист та GIS-фахівець."
+          ) : ""}
+        </div>
+
+        ${renderStageFooter({
+          canCheck: state.galleryChecked && (!state.pipelineChecked || !isPipelineCorrect),
+          checkLabel: "Перевірити порядок етапів",
+          canNext: state.galleryChecked && state.pipelineChecked && isPipelineCorrect
+        })}
+      `;
+
+      container.querySelectorAll("[data-pid]").forEach(btn => {
+        btn.onclick = () => {
+          state.selectedPhotoId = btn.dataset.pid;
+          render();
+        };
+      });
+
+      container.querySelectorAll("[data-verdict]").forEach(btn => {
+        btn.onclick = () => {
+          state.photoVerdicts[selectedPhoto.id] = btn.dataset.verdict;
+          // Автоперехід до наступного неперевіреного фото
+          const nextUnchecked = GALLERY_PHOTOS.find(p => !state.photoVerdicts[p.id]);
+          if (nextUnchecked) state.selectedPhotoId = nextUnchecked.id;
+          render();
+        };
+      });
+
+      const verifyBtn = document.getElementById("btnVerifyGallery");
+      if (verifyBtn) {
+        verifyBtn.onclick = () => {
+          state.galleryChecked = true;
+          state.scores.s8 = Math.max(5, Math.round((correctCount / GALLERY_PHOTOS.length) * 10));
+          state.rolePoints.qa += 3;
+          render();
+        };
+      }
+
+      container.querySelectorAll("[data-moveup]").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.moveup);
+          if (i > 0) {
+            [state.pipelineOrder[i - 1], state.pipelineOrder[i]] = [state.pipelineOrder[i], state.pipelineOrder[i - 1]];
+            state.pipelineChecked = false;
+            render();
+          }
+        };
+      });
+
+      container.querySelectorAll("[data-movedown]").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.movedown);
+          if (i < state.pipelineOrder.length - 1) {
+            [state.pipelineOrder[i + 1], state.pipelineOrder[i]] = [state.pipelineOrder[i], state.pipelineOrder[i + 1]];
+            state.pipelineChecked = false;
+            render();
+          }
+        };
+      });
+
+      bindCommonFooter(() => {
+        state.pipelineChecked = true;
+        if (isPipelineCorrect) {
+          state.rolePoints.photogrammetrist += 2;
+          state.rolePoints.gis += 1;
+        }
+        render();
+      });
+    }
+
+    function renderPhotoThumbnailSVG(photo) {
+      let filterStyle = "";
+      let overlay = "";
+      if (photo.type === "blur") {
+        filterStyle = "filter: blur(2.2px);";
+        overlay = `<text x="90" y="56" fill="#facc15" font-size="11" font-weight="bold" text-anchor="middle">Розмиття в русі</text>`;
+      } else if (photo.type === "dark") {
+        filterStyle = "filter: brightness(0.35);";
+        overlay = `<text x="90" y="56" fill="#cbd5e1" font-size="11" font-weight="bold" text-anchor="middle">Глибока тінь</text>`;
+      } else if (photo.type === "bright") {
+        filterStyle = "filter: brightness(1.85) contrast(0.7);";
+        overlay = `<text x="90" y="56" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">Пересвітлення</text>`;
+      } else if (photo.type === "nogps") {
+        overlay = `<rect x="28" y="40" width="124" height="24" rx="4" fill="rgba(248,113,113,0.85)"/><text x="90" y="56" fill="#fff" font-size="10.5" font-weight="bold" text-anchor="middle">GPS: НЕМАЄ ДАНИХ</text>`;
+      } else if (photo.type === "gap") {
+        overlay = `<rect x="115" y="0" width="65" height="105" fill="#081226"/><text x="147" y="56" fill="#f87171" font-size="10" font-weight="bold" text-anchor="middle">Пропуск</text>`;
+      }
+
+      return `
+        <svg viewBox="0 0 180 105" style="width:100%; height:100%; display:block;">
+          <g style="${filterStyle}">
+            <rect width="180" height="105" fill="#13315c"/>
+            <path d="M 0 75 L 180 35" stroke="#475569" stroke-width="12"/>
+            <rect x="48" y="25" width="76" height="48" rx="4" fill="#2563eb" stroke="#93c5fd" stroke-width="2"/>
+            <circle cx="24" cy="24" r="14" fill="#16a34a"/>
+            <circle cx="152" cy="82" r="15" fill="#15803d"/>
+          </g>
+          ${overlay}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // ФІНАЛ ТА СЕРТИФІКАТ
+    // =========================================================================
+    function finishMission() {
+      const total = getTotalScore();
+      const metrics = computeMetrics();
+      const prof = determineRecommendedProfession();
+
+      if (!state.historySaved) {
+        saveToHistory({
+          date: new Date().toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+          total,
+          safety: metrics.safety,
+          quality: metrics.quality,
+          coverage: metrics.coverage,
+          role: prof.certTitle
+        });
+        state.historySaved = true;
+      }
+
+      state.view = "certificate";
+      render();
+    }
+
+    function renderCertificateScreen(container) {
+      const total = getTotalScore();
+      const metrics = computeMetrics();
+      const prof = determineRecommendedProfession();
+      const history = loadHistory();
+
+      container.innerHTML = `
+        <div class="certificate">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+            <span class="cert-badge">🎓 Сертифікат проходження профорієнтаційної місії</span>
+            <span style="color:var(--text-dim); font-size:0.9rem;">Команда «АероКарта»</span>
+          </div>
+
+          <h1 style="font-size:clamp(1.7rem, 3vw, 2.3rem); margin:8px 0;">Місію завершено</h1>
+          <p style="font-size:1.05rem; color:var(--text-muted); max-width:780px;">
+            Учасник успішно пройшов профорієнтаційну місію зі створення ортофотоплану та 3D-моделі, ознайомився з основами планування польоту, перевірки обладнання та контролю якості фотографій.
+          </p>
+
+          <div class="no-print" style="margin:14px 0;">
+            <label for="inpName" style="display:block; font-size:0.9rem; color:var(--text-muted); margin-bottom:4px;">
+              За бажанням впиши ім’я для друку сертифіката (необов’язково):
+            </label>
+            <input type="text" id="inpName" class="name-input" placeholder="Наприклад: Олексій або Софія" value="${state.participantName || ""}" />
+          </div>
+          ${state.participantName ? `<p style="font-size:1.15rem; margin-top:8px;">Учасник: <strong style="color:var(--accent);">${escapeHTML(state.participantName)}</strong></p>` : ""}
+
+          <div class="cert-stats">
+            <div class="cert-stat">
+              <div style="font-size:0.85rem; color:var(--text-dim);">Загальний результат</div>
+              <div class="cert-stat-val">${total} / 100</div>
+            </div>
+            <div class="cert-stat">
+              <div style="font-size:0.85rem; color:var(--text-dim);">Безпека</div>
+              <div class="cert-stat-val" style="color:var(--success);">${metrics.safety}%</div>
+            </div>
+            <div class="cert-stat">
+              <div style="font-size:0.85rem; color:var(--text-dim);">Якість фотографій</div>
+              <div class="cert-stat-val">${metrics.quality}%</div>
+            </div>
+            <div class="cert-stat">
+              <div style="font-size:0.85rem; color:var(--text-dim);">Повнота карти</div>
+              <div class="cert-stat-val" style="color:#38bdf8;">${metrics.coverage}%</div>
+            </div>
+          </div>
+
+          <div class="callout success" style="margin-top:16px;">
+            <div class="callout-title" style="font-size:1.15rem;">🧭 Твої рішення найбільше відповідають завданням: ${prof.title.toLowerCase()} (${prof.certTitle})</div>
+            <p style="margin-top:6px;">${prof.detail}</p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; margin-top:14px;">
+              <div>
+                <strong style="color:var(--success);">Твої дві сильні сторони:</strong>
+                <ul style="padding-left:18px; margin-top:4px;">
+                  ${prof.strengths.map(s => `<li>${s}</li>`).join("")}
+                </ul>
+              </div>
+              <div>
+                <strong style="color:var(--warn);">Навичка для розвитку:</strong>
+                <p style="margin-top:4px;">${prof.growth}</p>
+              </div>
+              <div>
+                <strong style="color:var(--accent);">Шкільні предмети, що допоможуть:</strong>
+                <p style="margin-top:4px;">${prof.subjects.join(", ")}</p>
+              </div>
+              <div>
+                <strong style="color:#bae6fd;">Наступний навчальний крок:</strong>
+                <p style="margin-top:4px;">${prof.nextStep}</p>
+              </div>
+            </div>
+          </div>
+
+          ${history.length > 1 ? `
+            <div style="margin-top:18px;">
+              <h3 style="font-size:1.05rem; margin-bottom:8px;">Порівняння з попередніми проходженнями:</h3>
+              <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.9rem; text-align:left;">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border); color:var(--text-dim);">
+                      <th style="padding:8px;">Час</th>
+                      <th style="padding:8px;">Бали</th>
+                      <th style="padding:8px;">Безпека</th>
+                      <th style="padding:8px;">Якість</th>
+                      <th style="padding:8px;">Повнота</th>
+                      <th style="padding:8px;">Профіль</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${history.map((h, i) => `
+                      <tr style="border-bottom:1px solid rgba(40,75,130,0.4); ${i === 0 ? "background:rgba(34,211,238,0.08);" : ""}">
+                        <td style="padding:8px;">${h.date} ${i === 0 ? "(поточний)" : ""}</td>
+                        <td style="padding:8px; font-weight:700;">${h.total}/100</td>
+                        <td style="padding:8px;">${h.safety}%</td>
+                        <td style="padding:8px;">${h.quality}%</td>
+                        <td style="padding:8px;">${h.coverage}%</td>
+                        <td style="padding:8px;">${h.role}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="stage-footer no-print">
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button class="btn btn-primary" id="btnPrintCert">🖨️ Роздрукувати сертифікат</button>
+              <button class="btn btn-secondary" id="btnDownloadResult">💾 Зберегти результат</button>
+            </div>
+            <div class="footer-right">
+              <button class="btn btn-secondary" id="btnChangeRole">🔄 Вибрати іншу роль</button>
+              <button class="btn btn-success" id="btnNewMission">🚀 Почати нову місію</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("inpName").oninput = (e) => {
+        state.participantName = e.target.value;
+        saveState();
+      };
+
+      document.getElementById("btnPrintCert").onclick = () => {
+        render();
+        window.print();
+      };
+
+      document.getElementById("btnDownloadResult").onclick = () => {
+        const text = [
+          "СЕРТИФІКАТ ПРОХОДЖЕННЯ ПРОФОРІЄНТАЦІЙНОГО ТРЕНАЖЕРА",
+          "«Місія з висоти: створи ортофото та 3D-модель»",
+          state.participantName ? `Учасник: ${state.participantName}` : "",
+          `Загальний результат: ${total} / 100 балів`,
+          `Безпека: ${metrics.safety}% | Якість фото: ${metrics.quality}% | Повнота карти: ${metrics.coverage}%`,
+          `Рекомендована професійна роль: ${prof.certTitle}`,
+          `Сильні сторони: ${prof.strengths.join("; ")}`,
+          `Шкільні предмети: ${prof.subjects.join(", ")}`,
+          `Наступний навчальний крок: ${prof.nextStep}`
+        ].filter(Boolean).join("\n");
+
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Sertifikat_AeroKarta.txt";
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      document.getElementById("btnChangeRole").onclick = () => {
+        state.view = "stage";
+        state.stage = 2;
+        render();
+      };
+
+      document.getElementById("btnNewMission").onclick = () => {
+        clearInterval(simTimer);
+        state = createInitialState();
+        state.view = "stage";
+        state.stage = 1;
+        render();
+      };
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // =========================================================================
+    // МОДАЛЬНІ ВІКНА (ПІДКАЗКИ, СЛОВНИК, ПРОФЕСІЇ, ІНСТРУКЦІЯ)
+    // =========================================================================
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+
+    function openModal(title, htmlContent) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = htmlContent;
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    document.getElementById("btnCloseModal").onclick = closeModal;
+    modalBackdrop.onclick = (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modalBackdrop.classList.contains("open")) closeModal();
+    });
+
+    function openProfessionsModal() {
+      openModal("Професії в команді «АероКарта»", `
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          ${PROFESSIONS.map(p => `
+            <div style="background:var(--panel-soft); padding:12px 14px; border-radius:10px; border:1px solid var(--border);">
+              <div style="font-weight:700; color:var(--accent); font-size:1.05rem;">${p.icon} ${p.title}</div>
+              <p style="font-size:0.94rem; margin:4px 0;">${p.detail}</p>
+              <p style="font-size:0.84rem; color:var(--text-dim);">Корисні предмети: ${p.subjects.join(", ")}</p>
+            </div>
+          `).join("")}
+        </div>
+      `);
+    }
+
+    function openGlossaryModal() {
+      openModal("Словник термінів", `
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          ${GLOSSARY.map(g => `
+            <div style="background:var(--panel-soft); padding:12px 14px; border-radius:10px; border:1px solid var(--border);">
+              <strong style="color:var(--accent);">${g.term}</strong>
+              <p style="font-size:0.94rem; color:var(--text-muted); margin-top:4px;">${g.def}</p>
+            </div>
+          `).join("")}
+        </div>
+      `);
+    }
+
+    function openHowItWorksModal() {
+      openModal("Як працює тренажер", `
+        <div style="display:flex; flex-direction:column; gap:10px; color:var(--text-muted);">
+          <p><strong>1. Жодних складних формул:</strong> тренажер створений для учнів 8–11 класів. Усі терміни пояснюються простими словами прямо під час гри.</p>
+          <p><strong>2. Навчання через наслідки:</strong> ти пройдеш 8 етапів реальної цивільної місії — від аналізу замовлення до перевірки фотографій і створення 3D-моделі.</p>
+          <p><strong>3. Без права на «провал»:</strong> якщо рішення небезпечне або неточне, тренажер пояснить чому і дозволить виправити його.</p>
+          <p><strong>4. Профорієнтаційний результат:</strong> наприкінці система визначить, якій професії у сфері безпілотних систем і геоданих найбільше відповідають твої рішення.</p>
+        </div>
+      `);
+    }
+
+    document.getElementById("btnOpenProfessions").onclick = openProfessionsModal;
+    document.getElementById("btnOpenGlossary").onclick = openGlossaryModal;
+    document.getElementById("btnTeacherMode").onclick = () => { state.view = "teacher"; render(); };
+    document.getElementById("btnOpenHow").onclick = openHowItWorksModal;
+    document.getElementById("btnHome").onclick = () => {
+      clearInterval(simTimer);
+      state.view = "start";
+      render();
+    };
+
+    document.getElementById("btnHint").onclick = () => {
+      const s = state.stage;
+      const curLvl = state.hintLevel[s] || 0;
+      const nextLvl = Math.min(2, curLvl + 1);
+      state.hintLevel[s] = nextLvl;
+      saveState();
+
+      const stageHints = HINTS[s];
+      let html = `
+        <div class="callout" style="margin-top:0;">
+          <div class="callout-title">Підказка 1 рівня (напрямок міркувань)</div>
+          <p>${stageHints[0]}</p>
+        </div>
+      `;
+      if (nextLvl >= 2) {
+        html += `
+          <div class="callout success">
+            <div class="callout-title">Підказка 2 рівня (принцип і приклад)</div>
+            <p>${stageHints[1]}</p>
+          </div>
+        `;
+      } else {
+        html += `<button class="btn btn-warn btn-sm" id="btnSecondHint" style="margin-top:12px;">Відкрити детальнішу підказку (рівень 2)</button>`;
+      }
+
+      openModal(`Підказка до етапу ${s}`, html);
+      const secBtn = document.getElementById("btnSecondHint");
+      if (secBtn) {
+        secBtn.onclick = () => {
+          document.getElementById("btnHint").click();
+        };
+      }
+    };
+
+    // Початковий рендер
+    console.info(`АероКарта: версія сховища ${STORAGE_VERSION}. Застарілий стан очищено.`);
+    render();
+  </script>
+</body>
+</html>
